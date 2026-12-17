@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T23:39:56.687418Z",
+  "updatedAt": "2026-12-17T23:50:45.258060Z",
   "transfer": {
     "received": 31063336058,
     "total": 31063336058,
@@ -8,7 +8,12 @@
     "source": 31440253292,
     "verified": true
   },
-  "split": null,
+  "split": {
+    "train": 792,
+    "val": 101,
+    "test": 100,
+    "excluded": 7
+  },
   "qaSongs": null,
   "runs": []
 }
