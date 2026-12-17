@@ -1,0 +1,38 @@
+{
+  "first_selected_id": 1,
+  "first_selected_eos": true,
+  "first_unrestricted_id": 1307,
+  "first_unrestricted_eos": false,
+  "sha256": "bbd482c786b895cf7d8f44185073d951adae2ebb8a66f82ca84cd1f84569549c",
+  "tensors": 122,
+  "buffers": {
+    "spectrogram.window": {
+      "shape": [
+        2048
+      ],
+      "max_abs": 0.0002440810203552246,
+      "relative_l2": 0.00017092778580263257
+    },
+    "mel_scale.fb": {
+      "shape": [
+        1025,
+        512
+      ],
+      "max_abs": 0.0003110170364379883,
+      "relative_l2": 0.00019270123448222876
+    }
+  },
+  "zero_bridge": true,
+  "shape": [
+    1,
+    10,
+    1393
+  ],
+  "greedy_matches": 8,
+  "incremental_tokens": 8,
+  "logit_max_abs": 3.337860107421875e-05,
+  "logit_mean_abs": 5.19563582201954e-06,
+  "logits_relative_l2": 2.3141076326282928e-06,
+  "optimizer_steps": 0,
+  "scope": "Synthetic FP32 local full pass vs cached decoding, no upstream inference"
+}

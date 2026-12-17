@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <meta name="description" content="ChoirTrace · Track voice-aware choral transcription experiments and inspect note-level diagnostics.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>ChoirTrace · 研究进度</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header><div class="wrap top">
+    <a class="brand" href="#overview"><img src="./mark.svg" width="35" height="35" alt="">ChoirTrace</a>
+    <nav id="nav"></nav>
+    <div class="top-actions">
+      <button class="ghost" id="lang" type="button">EN</button>
+      <a class="github" href="https://github.com/Hanyu-Meng/ChoirTrace" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .7a11.5 11.5 0 00-3.64 22.41c.57.11.79-.25.79-.55v-2.01c-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.97.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.27-5.24-5.69 0-1.26.46-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.16 1.18a10.94 10.94 0 015.76 0c2.2-1.49 3.16-1.18 3.16-1.18.64 1.59.24 2.76.12 3.05.74.8 1.19 1.83 1.19 3.09 0 4.43-2.69 5.4-5.26 5.69.41.36.78 1.06.78 2.13v3.84c0 .3.21.66.79.55A11.5 11.5 0 0012 .7Z"/></svg>GitHub
+      </a>
+    </div>
+  </div></header>
+  <main class="wrap" id="main"><p class="loading" role="status">ChoirTrace …</p><noscript>请开启 JavaScript 查看实验快照。JavaScript is required for the dashboard.</noscript></main>
+  <footer class="wrap" id="foot"></footer>
+  <div id="message" role="status" aria-live="polite"></div>
+  <dialog id="figure"><button id="close" aria-label="Close">×</button><img alt="" id="diagram"></dialog>
+</body>
+</html>

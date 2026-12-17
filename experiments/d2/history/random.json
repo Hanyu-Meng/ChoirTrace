@@ -1,0 +1,41 @@
+{
+  "arm": "D2",
+  "device": "cpu",
+  "input": "30s SATB sinusoids / first 5s only",
+  "songs": 0,
+  "optimizer_steps": 0,
+  "mert_revision": "ef3b0e441d17b9f6ecd3b031d8d6d2d8f25fc683",
+  "mert_shape": [
+    2,
+    750,
+    1024
+  ],
+  "muscriptor_pretrained": false,
+  "muscriptor_sha256": null,
+  "initialization": "random architecture test only",
+  "shape": [
+    768,
+    12,
+    14
+  ],
+  "total_parameters": 104233728,
+  "trainable_parameters": 1791744,
+  "teacher_forced_tokens": 53,
+  "greedy_cache_tokens": 7,
+  "gradient_norms": {
+    "qv_lora": 0.11282794922590256,
+    "voice_input": 0.03137829899787903,
+    "voice_output": 2.6598737239837646,
+    "mix_bridge": 0.6949579119682312,
+    "stem_query": 0.0010474247392266989
+  },
+  "jepa_only_to_shared_lora": 0.0012571521801874042,
+  "synthetic_losses": {
+    "event": 6.7487993240356445,
+    "jepa": 0.999402642250061,
+    "loss": 6.798769474029541
+  },
+  "frozen_ok": true,
+  "finite_gradients": true,
+  "elapsed_seconds": 16.55
+}

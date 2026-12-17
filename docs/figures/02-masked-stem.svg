@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 760" width="1240" height="760"
+     font-family="'PingFang SC','Noto Sans CJK SC',sans-serif" font-size="27" fill="#172E3A"
+     role="img" aria-labelledby="title description">
+  <title id="title">JEPA 训练分支如何预测声部表征</title>
+  <desc id="description">学生只用可见的混音局部频谱，经共享时序模块和女低音 A1 查询调制，预测遮挡时段的 A1 向量。目标区长 300 毫秒，左右各有 180 毫秒的遮挡保护区。教师把对齐的 A1 分轨送入冻结的 MERT 和滑动平均投影层，按帧对齐并停止梯度。仅在目标区逐帧计算预测向量与目标向量的余弦距离。学生的预测另受时间维方差约束。</desc>
+  <defs>
+    <marker id="green-arrow" markerWidth="13" markerHeight="14" refX="12" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L13 7 L0 14 Z" fill="#11786E"/>
+    </marker>
+    <marker id="violet-arrow" markerWidth="13" markerHeight="14" refX="12" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L13 7 L0 14 Z" fill="#7256A8"/>
+    </marker>
+  </defs>
+
+  <rect width="1240" height="760" fill="#FAF8F2"/>
+  <text x="54" y="70" font-size="42" font-weight="700">JEPA 训练分支如何预测声部表征</text>
+  <path d="M54 98 H1186" stroke="#D4DAD5" stroke-width="2"/>
+
+  <g id="student">
+    <text x="54" y="160" font-size="32" font-weight="700" fill="#11786E">学生分支</text>
+    <g id="student-flow" stroke="#11786E" stroke-width="3.5" fill="none" marker-end="url(#green-arrow)">
+      <path d="M203 254 H232"/>
+      <path d="M385 254 H414"/>
+      <path d="M567 254 H596"/>
+      <path d="M749 254 H778"/>
+      <path d="M931 254 H1072 Q1086 254 1086 268 V296"/>
+      <path d="M674 172 V200"/>
+      <path d="M856 305 V354"/>
+    </g>
+    <g id="student-blocks" fill="#E5F2ED" stroke="#11786E" stroke-width="2">
+      <rect x="54" y="204" width="148" height="100" rx="14"/>
+      <rect x="236" y="204" width="148" height="100" rx="14" fill="#FBE6DC" stroke="#B84D34"/>
+      <rect x="418" y="204" width="148" height="100" rx="14"/>
+      <rect x="600" y="204" width="148" height="100" rx="14"/>
+      <rect x="782" y="204" width="148" height="100" rx="14" fill="#11786E"/>
+    </g>
+    <g id="student-labels" text-anchor="middle" font-weight="600">
+      <text x="128" y="246">混音<tspan x="128" y="282">局部频谱</tspan></text>
+      <text x="310" y="246" fill="#B84D34">遮挡目标<tspan x="310" y="282">及保护区</tspan></text>
+      <text x="492" y="246">共享<tspan x="492" y="282">时序模块</tspan></text>
+      <text x="674" y="246">查询调制<tspan x="674" y="282" fill="#11786E">FiLM</tspan></text>
+      <text x="856" y="264" fill="#FFFFFF">预测头</text>
+      <text x="1086" y="232" fill="#11786E">预测向量</text>
+    </g>
+    <g id="voice-query">
+      <rect x="572" y="116" width="204" height="55" rx="27.5" fill="#E5F2ED" stroke="#11786E" stroke-width="2"/>
+      <text x="674" y="153" text-anchor="middle" font-weight="600" fill="#11786E">女低音 A1</text>
+    </g>
+    <g id="variance-penalty">
+      <rect x="744" y="358" width="224" height="64" rx="14" fill="#E5F2ED" stroke="#11786E" stroke-width="2"/>
+      <text x="856" y="400" text-anchor="middle" font-weight="600" fill="#11786E">时序方差约束</text>
+    </g>
+  </g>
+
+  <g id="mask-detail">
+    <path d="M310 305 V346" fill="none" stroke="#B84D34" stroke-width="2.5" stroke-dasharray="6 5"/>
+    <rect x="54" y="346" width="512" height="88" rx="12" fill="#EEECE6" stroke="#C9CEC8" stroke-width="2"/>
+    <rect x="193.64" y="346" width="232.72" height="88" fill="#FBE6DC" stroke="#B84D34" stroke-width="2"/>
+    <g font-size="25" font-weight="500" fill="#4E6670" text-anchor="middle">
+      <text x="124" y="382">保护区<tspan x="124" y="417">180 ms</tspan></text>
+      <text x="310" y="382" font-weight="600" fill="#B84D34">预测区<tspan x="310" y="417">300 ms</tspan></text>
+      <text x="496" y="382">保护区<tspan x="496" y="417">180 ms</tspan></text>
+    </g>
+  </g>
+
+  <g id="teacher">
+    <text x="54" y="481" font-size="32" font-weight="700" fill="#7256A8">教师分支</text>
+    <g id="teacher-flow" stroke="#7256A8" stroke-width="3.5" fill="none" marker-end="url(#violet-arrow)">
+      <path d="M203 568 H232"/>
+      <path d="M385 568 H414"/>
+      <path d="M567 568 H596"/>
+      <path d="M749 568 H778"/>
+      <path d="M931 568 H1072 Q1086 568 1086 554 V526"/>
+      <path d="M492 676 V622" stroke-dasharray="7 5"/>
+    </g>
+    <g id="teacher-blocks" fill="#EFEAF8" stroke="#7256A8" stroke-width="2">
+      <rect x="54" y="518" width="148" height="100" rx="14"/>
+      <rect x="236" y="518" width="148" height="100" rx="14"/>
+      <rect x="418" y="518" width="148" height="100" rx="14"/>
+      <rect x="600" y="518" width="148" height="100" rx="14"/>
+      <rect x="782" y="518" width="148" height="100" rx="14" fill="#7256A8"/>
+    </g>
+    <g id="teacher-labels" text-anchor="middle" font-weight="600">
+      <text x="128" y="560">对齐的<tspan x="128" y="596">A1 分轨</tspan></text>
+      <text x="310" y="560">冻结<tspan x="310" y="596">MERT</tspan></text>
+      <text x="492" y="560">EMA<tspan x="492" y="596">投影</tspan></text>
+      <text x="674" y="560">对齐到<tspan x="674" y="596">频谱帧</tspan></text>
+      <text x="856" y="578" fill="#FFFFFF">停止梯度</text>
+      <text x="1086" y="611" fill="#7256A8">目标向量</text>
+    </g>
+    <g id="ema-source">
+      <rect x="369" y="677" width="246" height="55" rx="27.5" fill="#EFEAF8" stroke="#7256A8" stroke-width="2"/>
+      <text x="492" y="714" text-anchor="middle" font-weight="600" fill="#7256A8">主干声学投影</text>
+      <text x="511" y="658" font-size="25" fill="#7256A8">滑动平均更新</text>
+    </g>
+  </g>
+
+  <g id="alignment-loss" text-anchor="middle" fill="#FFFFFF">
+    <rect x="986" y="300" width="200" height="222" rx="18" fill="#172E3A"/>
+    <text x="1086" y="350" font-weight="700" font-size="30">对齐损失</text>
+    <path d="M1012 372 H1160" stroke="#78909A" stroke-width="1.5"/>
+    <text x="1086" y="411">仅在预测区<tspan x="1086" y="451">逐帧计算</tspan><tspan x="1086" y="491" font-weight="600">余弦距离</tspan></text>
+  </g>
+</svg>

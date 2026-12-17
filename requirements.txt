@@ -1,0 +1,12 @@
+# Select a PyTorch build compatible with the target GPU and CUDA driver.
+torch>=2.1
+numpy>=1.23
+scipy>=1.9
+soundfile>=0.12
+mido>=1.2
+# For audited local model snapshots. Weights and upstream code are separate.
+safetensors>=0.4
+# The recorded model probes used 5.26.0. See experiments/README.md.
+transformers==5.26.0
+# Optional metric parity test: mir_eval
+# System tools for AAC / M4A input: ffmpeg and ffprobe

@@ -1,0 +1,39 @@
+{
+  "rows": [
+    {
+      "method": "analytic",
+      "hint": "no_hint",
+      "raw_top": 1307,
+      "choral_top": 1,
+      "selected_eos": true,
+      "choral_eos_probability": 0.023946937173604965
+    },
+    {
+      "method": "analytic",
+      "hint": "generic_voice",
+      "raw_top": 1307,
+      "choral_top": 1,
+      "selected_eos": true,
+      "choral_eos_probability": 0.027263743802905083
+    },
+    {
+      "method": "official",
+      "hint": "no_hint",
+      "raw_top": 1307,
+      "choral_top": 6,
+      "selected_eos": false,
+      "choral_eos_probability": 0.012337584048509598
+    },
+    {
+      "method": "official",
+      "hint": "generic_voice",
+      "raw_top": 1307,
+      "choral_top": 6,
+      "selected_eos": false,
+      "choral_eos_probability": 0.013908480294048786
+    }
+  ],
+  "projection_relative_difference": 0.20789600908756256,
+  "songs": 0,
+  "steps": 0
+}

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1020" viewBox="0 0 1240 1020" role="img" aria-labelledby="title desc">
+  <title id="title">合唱混音如何转成分声部 MIDI</title>
+  <desc id="desc">单声道合唱分别进入冻结 MERT-v2 和局部频谱路径。特征融合后由五层 TCN 或四层局部 Conformer 建模时序。一路预测声部活动，另一路由十二个查询调制后预测起音、持续和结束。合并窗口并应用活动门控后，解码活动声部的音符并写入 MIDI。</desc>
+  <defs>
+    <marker id="arr" markerWidth="14" markerHeight="13" refX="13" refY="6.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L14 6.5 L0 13 Z" fill="#35535F"/>
+    </marker>
+    <marker id="arr2" markerWidth="14" markerHeight="13" refX="13" refY="6.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L14 6.5 L0 13 Z" fill="#7256A8"/>
+    </marker>
+  </defs>
+  <rect width="1240" height="1020" fill="#FAF8F2"/>
+  <g font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" fill="#172E3A" text-anchor="middle">
+    <text x="54" y="70" text-anchor="start" font-size="42" font-weight="650">合唱混音如何转成分声部 MIDI</text>
+    <text x="1186" y="68" text-anchor="end" font-size="25" fill="#4E6670">推理阶段</text>
+    <path d="M54 97H1186" stroke="#D3DCD8" stroke-width="2"/>
+    <g fill="none" stroke="#35535F" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M620 197V219H327V244" marker-end="url(#arr)"/>
+      <path d="M620 219H913V244" marker-end="url(#arr)"/>
+      <path d="M327 350V373H620V397" marker-end="url(#arr)"/>
+      <path d="M913 350V373H620"/>
+      <path d="M620 467V505" marker-end="url(#arr)"/>
+      <path d="M620 579V604H235V633" marker-end="url(#arr)"/>
+      <path d="M620 604V633" marker-end="url(#arr)"/>
+      <path d="M845 689H799" stroke="#7256A8" marker-end="url(#arr2)"/>
+      <path d="M235 745V793" marker-end="url(#arr)"/>
+      <path d="M620 745V793" marker-end="url(#arr)"/>
+      <path d="M235 868V891H620V916" marker-end="url(#arr)"/>
+      <path d="M815 868V891H620"/>
+    </g>
+    <g fill="#35535F">
+      <circle cx="620" cy="219" r="5.5"/><circle cx="620" cy="373" r="5.5"/>
+      <circle cx="620" cy="604" r="5.5"/><circle cx="620" cy="891" r="5.5"/>
+    </g>
+    <rect x="286" y="125" width="668" height="72" rx="14" fill="#172E3A"/>
+    <text x="620" y="171" fill="white" font-size="30" font-weight="600">合唱混音　 24 kHz 单声道 · 30 秒窗</text>
+    <g stroke-width="2.4">
+      <rect x="54" y="245" width="546" height="105" rx="15" fill="#EEF1F4" stroke="#668290"/>
+      <rect x="640" y="245" width="546" height="105" rx="15" fill="#E6F3EC" stroke="#258276"/>
+    </g>
+    <text x="327" y="288" font-size="31" font-weight="600">冻结 MERT-v2-FullSong</text>
+    <text x="327" y="327" font-size="25" fill="#375464">25 Hz · 1,024 维 → 100 Hz · 192 维</text>
+    <text x="913" y="288" font-size="31" font-weight="600" fill="#10685F">局部对数频谱</text>
+    <text x="913" y="327" font-size="25" fill="#246359">100 Hz · 288 个频点 → 投影至 192 维</text>
+    <rect x="187" y="398" width="866" height="69" rx="14" fill="#FFFFFF" stroke="#9CACA9" stroke-width="2.3"/>
+    <text x="620" y="442" font-size="28"><tspan font-weight="600">特征融合</tspan><tspan fill="#405C64">　拼接后线性投影，再加上频谱分支的残差</tspan></text>
+    <rect x="187" y="506" width="866" height="73" rx="14" fill="#E6F3EC" stroke="#258276" stroke-width="2.4"/>
+    <text x="620" y="553" font-size="29" fill="#10685F"><tspan font-weight="600">共享时序模块</tspan><tspan>　5 层 TCN　或　4 层局部 Conformer</tspan></text>
+    <rect x="54" y="634" width="362" height="111" rx="14" fill="#FFF0E7" stroke="#BC6849" stroke-width="2.4"/>
+    <text x="235" y="680" font-size="30" fill="#A44129" font-weight="600">声部活动头</text>
+    <text x="235" y="720" font-size="25" fill="#794937">每个声部一个活动分数</text>
+    <rect x="442" y="634" width="356" height="111" rx="14" fill="#F1ECF8" stroke="#8265AD" stroke-width="2.4"/>
+    <text x="620" y="680" font-size="30" fill="#654392" font-weight="600">FiLM 声部调制</text>
+    <text x="620" y="720" font-size="25" fill="#594776">按声部缩放和平移特征</text>
+    <rect x="845" y="634" width="341" height="111" rx="14" fill="#FAF8F2" stroke="#8265AD" stroke-width="2.4"/>
+    <text x="1015.5" y="680" font-size="30" fill="#654392" font-weight="600">12 个可学习查询</text>
+    <text x="1015.5" y="720" font-size="25" fill="#594776">S×3　A×2　T×5　B×2</text>
+    <rect x="54" y="794" width="362" height="74" rx="14" fill="#FFFFFF" stroke="#BC6849" stroke-width="2.4"/>
+    <text x="235" y="841" font-size="27" fill="#91432C" font-weight="600">跨窗取最大活动分数</text>
+    <rect x="442" y="794" width="744" height="74" rx="14" fill="#FFFFFF" stroke="#8265AD" stroke-width="2.4"/>
+    <text x="814" y="841" font-size="27" fill="#594776"><tspan font-weight="600">音符头</tspan><tspan>　每声部 88 个音高，预测起音、持续和结束</tspan></text>
+    <rect x="54" y="917" width="1132" height="74" rx="14" fill="#172E3A"/>
+    <text x="620" y="965" font-size="30" font-weight="600" fill="#FFFFFF">重叠窗融合　 →　 活动门控　 →　 音符解码　 →　 分声部 MIDI</text>
+  </g>
+</svg>

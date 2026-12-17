@@ -1,0 +1,17 @@
+{
+  "source": "Transcribed from the original parallel-decoder probe summary",
+  "input": "30 s synthetic SATB mixture and isolated A1 tones",
+  "device": "cpu",
+  "threads": 2,
+  "songs": 0,
+  "optimizer_steps": 0,
+  "encoder": "ef3b0e441d17b9f6ecd3b031d8d6d2d8f25fc683",
+  "output_shape": [1, 3000, 12, 88],
+  "timing": "Median of five main forward passes after one warm-up. Excludes feature extraction, auxiliary loss and event decoding.",
+  "rows": [
+    {"arm": "A1", "decoder": "tcn", "mode": "base", "trainable": 1025204, "forward_ms_median": 65.09, "finite_gradients": true},
+    {"arm": "A2", "decoder": "tcn", "mode": "aligned", "trainable": 1099892, "forward_ms_median": 51.99, "finite_gradients": true},
+    {"arm": "B1", "decoder": "conformer", "mode": "base", "trainable": 1068500, "forward_ms_median": 64.12, "finite_gradients": true},
+    {"arm": "B2", "decoder": "conformer", "mode": "aligned", "trainable": 1143188, "forward_ms_median": 63.46, "finite_gradients": true}
+  ]
+}

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 964" width="1240" height="964" role="img" aria-labelledby="title desc">
+<title id="title">从通用音符事件到分声部 MIDI</title>
+<desc id="desc">主路径将混音转为 Mel 前缀，D 组另加入对齐的 MERT 混音特征。MuScriptor 预测具名声部事件。合成 MIDI 监督仅在训练中使用。推理按声部与音高拼接相邻窗口的延音。</desc>
+<defs>
+<marker id="flow" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L14 7 L0 14 Z" fill="#35535F"/></marker>
+<marker id="teal" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L14 7 L0 14 Z" fill="#0C7168"/></marker>
+<marker id="purple" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L14 7 L0 14 Z" fill="#704899"/></marker>
+<marker id="rust" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L14 7 L0 14 Z" fill="#AC492C"/></marker>
+</defs>
+<rect width="1240" height="964" fill="#FAF8F2"/>
+<g font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" fill="#172E3A">
+<text x="54" y="70" fill="#172E3A" font-size="42" text-anchor="start" font-weight="650">从通用音符事件到分声部 MIDI</text>
+<text x="1186" y="68" fill="#405C64" font-size="25" text-anchor="end" font-weight="500">C / D 组 · 设计方案</text>
+<path d="M54 97H1186" stroke="#D3DCD8" stroke-width="2"/>
+<path d="M620 192V216H327V242" stroke="#35535F" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow)"/>
+<path d="M620 216H913V242" stroke="#704899" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#purple)" stroke-dasharray="8 8"/>
+<circle cx="620" cy="216" r="5.4" fill="#35535F"/>
+<rect x="320" y="122" width="600" height="70" rx="14" stroke="#172E3A" fill="#172E3A" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="620" y="167.85" fill="#FFFFFF" font-size="31" text-anchor="middle" font-weight="650">输入一条合唱混音</text>
+<rect x="54" y="245" width="546" height="143" rx="14" stroke="#278777" fill="#E7F4ED" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="327" y="289" fill="#0C655C" font-size="30" text-anchor="middle" font-weight="650">C 和 D  ·  原生 Mel 前缀</text>
+<text x="327" y="326.25" fill="#225950" font-size="25" text-anchor="middle" font-weight="500">16 kHz 单声道，按 5 秒分窗</text>
+<text x="327" y="365.25" fill="#225950" font-size="25" text-anchor="middle" font-weight="500">100 Hz × 512 频带，投影至 768 维</text>
+<rect x="640" y="245" width="546" height="143" rx="14" stroke="#8462AC" fill="#F0EBF8" stroke-width="2.4" stroke-dasharray="9 6"/>
+<text x="913" y="289" fill="#633F91" font-size="30" text-anchor="middle" font-weight="650">仅 D  ·  冻结 MERT-v2</text>
+<text x="913" y="326.25" fill="#594776" font-size="25" text-anchor="middle" font-weight="500">从 30 秒上下文取出对应的 5 秒</text>
+<text x="913" y="365.25" fill="#594776" font-size="25" text-anchor="middle" font-weight="500">25 Hz 插值至 100 Hz，投影至 768 维</text>
+<path d="M327 388V431" stroke="#35535F" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow)"/>
+<path d="M913 388V431" stroke="#704899" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#purple)" stroke-dasharray="8 8"/>
+<rect x="54" y="434" width="1132" height="72" rx="14" stroke="#95A9A7" fill="#FFFFFF" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="620" y="480.15" fill="#172E3A" font-size="29" text-anchor="middle" font-weight="650">音频前缀　 C 保留 Mel　  ·　  D 叠加 MERT 残差，初始值为零</text>
+<path d="M393 506V551" stroke="#35535F" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow)"/>
+<rect x="54" y="554" width="678" height="106" rx="14" stroke="#278777" fill="#E7F4ED" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="393" y="598.5" fill="#0C655C" font-size="30" text-anchor="middle" font-weight="650">MuScriptor-small · 因果 Transformer</text>
+<text x="393" y="635.75" fill="#225950" font-size="25" text-anchor="middle" font-weight="500">微调 LoRA 和声部事件的输入、输出层</text>
+<rect x="802" y="554" width="384" height="106" rx="14" stroke="#BF6549" fill="#FFF0E5" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="994" y="598.5" fill="#A44129" font-size="30" text-anchor="middle" font-weight="650">训练标签</text>
+<text x="994" y="635.75" fill="#81422E" font-size="25" text-anchor="middle" font-weight="500">合成分声部 MIDI</text>
+<path d="M393 660V704" stroke="#35535F" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow)"/>
+<path d="M994 660V704" stroke="#AC492C" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rust)"/>
+<rect x="54" y="707" width="678" height="101" rx="14" stroke="#278777" fill="#E7F4ED" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="393" y="749" fill="#0C655C" font-size="30" text-anchor="middle" font-weight="650">逐步预测带声部的音符事件</text>
+<text x="393" y="786.25" fill="#225950" font-size="25" text-anchor="middle" font-weight="500">声部编号  ·  时间  ·  音高  ·  起音或结束</text>
+<path d="M732 758H799" stroke="#AC492C" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rust)"/>
+<rect x="802" y="707" width="384" height="101" rx="14" stroke="#BF6549" fill="#FFF0E5" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="994" y="749" fill="#A44129" font-size="30" text-anchor="middle" font-weight="650">事件交叉熵</text>
+<text x="994" y="786.25" fill="#81422E" font-size="25" text-anchor="middle" font-weight="500">仅用于训练</text>
+<path d="M393 808V853" stroke="#35535F" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow)"/>
+<rect x="54" y="856" width="1132" height="75" rx="14" stroke="#172E3A" fill="#172E3A" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="620" y="903.65" fill="#FFFFFF" font-size="29" text-anchor="middle" font-weight="650">按「声部编号，音高」延续跨窗音符　 →　 输出有声轨的 MIDI</text>
+</g>
+</svg>

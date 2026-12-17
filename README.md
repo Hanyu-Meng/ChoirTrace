@@ -1,0 +1,83 @@
+# ChoirTrace
+
+**Which voice sang each note?** ChoirTrace transcribes a mixed choir recording into notes with a part label, MIDI pitch, onset and release. We study whether listening to isolated vocal parts during training helps a model assign notes to the right voice at inference.
+
+[**Open the research dashboard ↗**](https://hanyu-meng.github.io/ChoirTrace/) · [中文说明](README.zh-CN.md) · [Experiment archive](experiments/) · [Reproduction guide](REPRODUCE.md)
+
+### A failure worth studying
+
+In a 30-second synthetic check, the model found all four pitches of the opening chord within 30 ms. It assigned **all four to alto A2**.
+
+| MIDI pitch | 67 | 60 | 57 | 48 |
+|---|---:|---:|---:|---:|
+| Reference part | S1 | A1 | T1 | B1 |
+| Predicted part | A2 | A2 | A2 | A2 |
+
+Across the full signal, the initial D2 model emitted **1,061 notes for 60 reference notes**. The median predicted duration was 30 ms. These [archived predictions](experiments/d2/standard.json) come from synthesized tones before choral fine-tuning. They diagnose a failure of note detection and part assignment. No real-recording benchmark score is implied.
+
+The [dashboard](https://hanyu-meng.github.io/ChoirTrace/#results) lets you inspect the piano roll, isolate SATB families, listen to the reference pitches and compare windows. It separates this fixed diagnostic from actual training and validation. The last published status is in [progress.json](docs/progress.json).
+
+## Research question
+
+Given the same mixtures and part-labeled MIDI, does adding a masked, part-conditioned prediction task improve attribution on real choirs?
+
+```mermaid
+flowchart LR
+  X[Choir mix] --> M[Mel frames]
+  X --> E[Frozen MERT-v2]
+  E --> R[Zero-initialized adapter · D only]
+  R --> F[Audio prefix]
+  M --> F
+  F --> B[MuScriptor + LoRA]
+  B --> O[Part, pitch, onset, release]
+  X --> W[Mask waveform before Mel]
+  W --> S[Shared backbone]
+  S --> P[Part and time queries]
+  H[Aligned solo stem] --> T[Frozen MERT-v2]
+  P --> L[Masked cosine loss]
+  T --> L
+```
+
+The diagram shows the C/D models. The masked branch receives neither clean MERT mixture features nor reference events. At inference, only the mixture is available. A causal decoder tracks ties by **part and pitch**, so two parts singing the same note can survive a window boundary. The model is offline because it can use future audio within a context window.
+
+| Family | Transcription path | Supervised | With aligned stem prediction |
+|---|---|---|---|
+| A | MERT-v2 + TCN + FiLM | A1 | A2 |
+| B | MERT-v2 + local Conformer + FiLM | B1 | B2 |
+| C | MuScriptor-small + part tokens | C1 | C2 |
+| D | MuScriptor-small + MERT-v2 mixture adapter | D1 | D2 |
+
+**C2 − C1** is the primary contrast. **D2 − D1** checks whether the effect persists with additional mixture context. **D2 − C2** changes inference cost and context length. We report both. Family identifiers such as A2 are separate from musical part names such as alto 2.
+
+## Try it without weights or recordings
+
+Use Python 3.11 from the repository root. The first command verifies checksums and recomputes the diagnostic counts using the standard library. The second serves the dashboard locally.
+
+```bash
+python3 -B experiments/replay.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
+```
+
+Open [localhost:8000](http://127.0.0.1:8000/). See [REPRODUCE.md](REPRODUCE.md) for the environment, model checks, pilot commands, data gates and publishing format.
+
+## Study design
+
+- **Synthetic collection** — 1,000 source IDs. The provisional target is 800 training, 100 validation and 100 test. Work grouping, duplicate-score checks and external repertoire exclusions determine final counts.
+- **Real-recording validation** — the [YouChorale protocol](protocols/) uses 40 recordings of 24 works after internal selection. The other 39 recordings are reserved. Internal held-out testing requires a frozen decision.
+- **Scoring** — collapse 12 named parts into S/A/T/B families. Match pitch and family within 50 ms of onset. Report macro onset F1, offset-aware F1, activity F1, voice-agnostic F1, real-time factor and peak memory. For common unambiguous detections compare voice confusions and coverage. For unisons compare the set of active families.
+
+## Code map
+
+| Area | Entry points |
+|---|---|
+| Work grouping, annotation QA and caching | [split.py](split.py), [protocol.py](protocol.py), [dataset.py](dataset.py), [alignment.py](alignment.py), [crops.py](crops.py) |
+| Parallel models | [model.py](model.py), [Conformer](variants/conformer/), [train.py](train.py), [evaluate.py](evaluate.py) |
+| Autoregressive models | [backbone](d2/backbone.py), [conditioning](d2/bridge.py), [model](d2/model.py), [training](d2/train.py), [decoder](d2/inference.py) |
+| Metrics and comparisons | [metrics.py](metrics.py), [attribution](d2/attribution.py), [paired bootstrap](uncertainty.py), [final lock](d2/final.py) |
+| Evidence and visualization | [replay](experiments/replay.py), [aggregate exporter](tools/export_runs.py), [dashboard](docs/) |
+
+## Models and related work
+
+The implementation uses [MERT-v2-FullSong](https://huggingface.co/m-a-p/MERT-v2-FullSong) and the [MuScriptor-small checkpoint](https://huggingface.co/MuScriptor/muscriptor-small). The local PyTorch transcription path follows the [pinned MuScriptor interface](https://github.com/muscriptor/muscriptor/tree/2d8f3289cd65b743fb2aee9ce78131214a744ca4), with a choral vocabulary, event-order constraints and adapted conditioning. Exact numerical parity with upstream inference has not been established. The study builds on [PawCT](https://arxiv.org/abs/2610.09861), [Stem-JEPA](https://arxiv.org/abs/2408.02514) and [YouChorale](https://github.com/ella-granger/YouChorale).
+
+Model weights, private audio, training labels, raw run logs and machine-specific orchestration stay outside the repository. Obtain access to each resource from its provider under its own terms.

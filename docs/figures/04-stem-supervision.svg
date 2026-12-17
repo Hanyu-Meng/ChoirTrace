@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 962" width="1240" height="962" role="img" aria-labelledby="title desc">
+<title id="title">训练时，分轨怎样教会模型辨认声部？</title>
+<desc id="desc">以女低音 A1 为例。用遮挡后混音的 Mel 频谱作学生输入，复用图一的主干和 LoRA。用 A1 和时间查询从可见前缀预测目标表征。冻结的 MERT 编码时间对齐的 A1 分轨，停止梯度。模型通过目标时段内的分轨向量损失和转录损失共同更新。</desc>
+<defs>
+<marker id="flow" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L14 7 L0 14 Z" fill="#35535F"/></marker>
+<marker id="teal" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L14 7 L0 14 Z" fill="#0C7168"/></marker>
+<marker id="purple" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L14 7 L0 14 Z" fill="#704899"/></marker>
+<marker id="rust" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L14 7 L0 14 Z" fill="#AC492C"/></marker>
+</defs>
+<rect width="1240" height="962" fill="#FAF8F2"/>
+<g font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" fill="#172E3A">
+<text x="54" y="70" fill="#172E3A" font-size="42" text-anchor="start" font-weight="650">训练时，分轨怎样教会模型辨认声部？</text>
+<text x="1186" y="68" fill="#405C64" font-size="25" text-anchor="end" font-weight="500">C2 / D2 · 设计方案</text>
+<path d="M54 97H1186" stroke="#D3DCD8" stroke-width="2"/>
+<text x="54" y="151" fill="#0C7168" font-size="29" text-anchor="start" font-weight="650">学生分支 · 共享转录参数</text>
+<text x="640" y="151" fill="#704899" font-size="29" text-anchor="start" font-weight="650">教师分支 · 固定目标</text>
+<rect x="54" y="180" width="546" height="109" rx="14" stroke="#278777" fill="#E7F4ED" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="327" y="226" fill="#0C655C" font-size="30" text-anchor="middle" font-weight="650">遮挡混音后提取 Mel</text>
+<text x="327" y="263.25" fill="#225950" font-size="25" text-anchor="middle" font-weight="500">目标 300 ms，两侧各遮挡 180 ms</text>
+<rect x="640" y="180" width="546" height="109" rx="14" stroke="#8462AC" fill="#F0EBF8" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="913" y="226" fill="#633F91" font-size="30" text-anchor="middle" font-weight="650">对齐的女低音 A1 分轨</text>
+<text x="913" y="263.25" fill="#594776" font-size="25" text-anchor="middle" font-weight="500">和混音来自同一首歌、同一时刻</text>
+<path d="M327 289V333" stroke="#0C7168" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#teal)"/>
+<path d="M913 289V333" stroke="#704899" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#purple)"/>
+<rect x="54" y="336" width="546" height="116" rx="14" stroke="#278777" fill="#E7F4ED" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="327" y="385.15" fill="#0C655C" font-size="29" text-anchor="middle" font-weight="650">复用 MuScriptor 和 LoRA</text>
+<text x="327" y="422.75" fill="#225950" font-size="25" text-anchor="middle" font-weight="500">只取可见音频前缀的隐藏状态</text>
+<rect x="640" y="336" width="546" height="116" rx="14" stroke="#8462AC" fill="#F0EBF8" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="913" y="385.5" fill="#633F91" font-size="30" text-anchor="middle" font-weight="650">冻结 MERT-v2</text>
+<text x="913" y="422.75" fill="#594776" font-size="25" text-anchor="middle" font-weight="500">提取 A1 的分轨表征</text>
+<path d="M327 452V494" stroke="#0C7168" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#teal)"/>
+<path d="M913 452V494" stroke="#704899" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#purple)"/>
+<rect x="54" y="497" width="546" height="109" rx="14" stroke="#278777" fill="#E7F4ED" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="327" y="542.3" fill="#0C655C" font-size="28" text-anchor="middle" font-weight="650">用 A1 和时间查询做交叉注意力</text>
+<text x="327" y="580.25" fill="#225950" font-size="25" text-anchor="middle" font-weight="500">预测被遮挡时段的 A1 向量</text>
+<rect x="640" y="497" width="546" height="109" rx="14" stroke="#8462AC" fill="#F0EBF8" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="913" y="543" fill="#633F91" font-size="30" text-anchor="middle" font-weight="650">按时间戳取出目标向量</text>
+<text x="913" y="580.25" fill="#594776" font-size="25" text-anchor="middle" font-weight="500">与预测帧对齐，停止梯度</text>
+<path d="M327 606V644H620V680" stroke="#0C7168" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#teal)"/>
+<path d="M913 606V644H620" stroke="#704899" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="620" cy="644" r="5.4" fill="#35535F"/>
+<rect x="186" y="683" width="868" height="75" rx="14" stroke="#172E3A" fill="#172E3A" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="620" y="731" fill="#FFFFFF" font-size="30" text-anchor="middle" font-weight="650">只在目标区比较预测向量与真实分轨向量</text>
+<path d="M620 758V798" stroke="#35535F" fill="none" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow)"/>
+<rect x="186" y="801" width="868" height="72" rx="14" stroke="#95A9A7" fill="#FFFFFF" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="620" y="847.5" fill="#172E3A" font-size="30" text-anchor="middle" font-weight="650">联合训练　 事件交叉熵  +  λ × 分轨预测损失</text>
+<text x="620" y="925" fill="#405C64" font-size="24" text-anchor="middle" font-weight="500">辅助分支不接收干净混音的 MERT 特征、音符标签或延音状态。推理时移除整条辅助分支。</text>
+</g>
+</svg>
