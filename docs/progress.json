@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-17T17:13:14.730879Z",
+  "updatedAt": "2026-12-17T17:14:36.641565Z",
   "transfer": {
-    "received": 7298088960,
-    "total": 31440253292,
-    "approximate": true,
-    "packed": 31437637647,
+    "received": 7348420608,
+    "total": 31063336058,
+    "approximate": false,
+    "packed": 31440253292,
     "source": 31440253292,
     "verified": false
   },
