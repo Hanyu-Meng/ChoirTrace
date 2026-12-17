@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-17T23:04:51.510766Z",
+  "updatedAt": "2026-12-17T23:39:56.687418Z",
   "transfer": {
-    "received": 27984396288,
+    "received": 31063336058,
     "total": 31063336058,
     "approximate": false,
     "packed": 31440253292,
     "source": 31440253292,
-    "verified": false
+    "verified": true
   },
   "split": null,
   "qaSongs": null,
