@@ -163,6 +163,100 @@ footer b{color:#344157}
 #message{position:fixed;bottom:23px;left:50%;transform:translate(-50%,10px);background:#151e32;color:white;font-size:13px;padding:10px 17px;border-radius:9px;opacity:0;transition:.2s;pointer-events:none}
 #message.open{opacity:1;transform:translate(-50%,0)}
 .blank,.loading{padding:40px;text-align:center;color:var(--sub)}
+/* First-round validation and the separate control cohorts */
+.highlights{display:grid;grid-template-columns:1.25fr repeat(2,1fr) auto;align-items:center;gap:18px}
+.highlights .kicker{font-size:11px;margin-bottom:6px}
+.highlights p,.exploration p,.findings p{font-size:13px}
+.leader{display:flex;gap:9px;align-items:center;color:var(--sub);font-size:12px}
+.leader b{font-size:25px;color:var(--ink);font-weight:670;letter-spacing:-.65px}
+.leader .tag{font-size:13px}
+.score-heading{background:#f6f7fc;border-radius:11px;padding:13px 18px;margin-bottom:12px;gap:24px}
+.score-heading>.leader,.score-heading>div{flex:none}
+.score-heading>p{max-width:620px;color:#495670}
+.mobile-unit{display:none}
+.satb th,.satb td{padding:10px 8px;font-size:13px}
+.satb thead th{font-size:12px;color:#536075;font-weight:560}
+.satb thead th:first-child{padding-left:0}
+.satb thead th span:first-child:not(.partname){display:inline-block;min-width:21px;text-align:center;padding:2px 4px;border-radius:5px;font-weight:650}
+.satb .partname{margin-left:5px}
+.satb tbody th{font-weight:530;padding-left:0}
+.satb tbody .tag{min-width:35px;padding-inline:7px}
+.satb .modelname{margin-left:10px}
+.satb .macro{font-weight:670}
+.satb strong{color:#4533bd;font-weight:710;background:#eeebff;padding:4px 7px;border-radius:6px;margin-inline:-7px}
+.satb tbody tr:hover{background:#f8f9fc}
+.satb tbody tr:last-child>*{border-bottom:0}
+.reports .scroll+.table-note{font-size:12px;margin-top:8px}
+.metric-guide{border-top:1px solid var(--line);margin-top:18px;padding-top:17px}
+.metric-guide h3,.findings h3{margin-bottom:6px}
+.formulas{display:flex;flex-wrap:wrap;gap:8px 14px;margin:11px 0}
+.formulas b{background:#f3f4fa;color:#393e67;line-height:1.8;font-size:13px;padding:5px 11px;border-radius:7px;font-weight:580}
+.formulas sub{line-height:0}
+.findings{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.findings h3{margin-top:7px;font-size:19px}
+.baseline p+p{margin-top:6px}
+.reference-scores{display:grid;grid-template-columns:1fr 2fr;gap:14px;margin:14px 0}
+.reference-scores>div{background:#f6f8fb;border-radius:10px;padding:14px 18px}
+.reference-scores h3{font-size:14px;margin-bottom:10px}
+.reference-scores>div>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.reference-scores small{font-size:12px;color:var(--sub)}
+.reference-scores b{display:block;font-size:17px;letter-spacing:-.2px}
+.study-progress{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;font-size:13px}
+.study-progress b{font-weight:560}
+.study-progress .line{margin-top:8px}
+.exploration p{font-size:12px;margin-top:16px}
+.all-scores summary{margin:-5px 0}
+.all-scores .scroll{margin-top:18px}
+.all-scores .between::-webkit-details-marker{display:none}
+@media(max-width:1000px){
+ .highlights{grid-template-columns:1.25fr 1fr 1fr auto;gap:12px}
+ .highlights .kicker{letter-spacing:0}
+ .score-heading>.leader,.score-heading>div{flex-shrink:1;min-width:235px}
+ .satb th,.satb td{padding:9px 7px}
+ .satb .modelname{font-size:12px}
+ .satb .partname{display:none}
+ .reference-scores>div{padding:14px}
+ .reference-scores b{font-size:15px}
+ .study-progress{gap:18px}
+}
+@media(max-width:830px){
+ .highlights{grid-template-columns:1fr 1fr;gap:14px}
+ .highlights>a{grid-row:1;grid-column:2;justify-self:end}
+ .highlights>div:first-child{grid-area:1/1/2/2}
+ .highlights .kicker{display:none}
+ .highlights h2{font-size:16px}
+ .score-heading{align-items:flex-start;flex-direction:column;gap:6px}
+ .score-heading>p{max-width:none}
+ .satb .modelname{display:none}
+ .reference-scores,.findings{grid-template-columns:1fr;gap:14px}
+ .study-progress{grid-template-columns:1fr;gap:14px}
+ .study-progress .line{margin-top:5px}
+}
+@media(max-width:545px){
+ .highlights{grid-template-columns:minmax(0,1fr) auto;gap:9px 4px}
+ .highlights .leader{gap:5px;font-size:11px}
+ .highlights .leader b{font-size:21px}
+ .highlights p,.highlights .more{font-size:11px}
+ .highlights h2{font-size:14px}
+ .score-heading{padding:10px 12px}
+ .score-heading .leader b{font-size:22px}
+ .score-heading p,.metric-guide p{font-size:12px}
+ .satb .score-unit{display:none}
+ .mobile-unit{display:inline}
+ .voice-header{flex-direction:column;align-items:stretch}
+ .voice-header .seg button{flex:1}
+ .satb th,.satb td{padding:9px 3px;font-size:11px}
+ .satb thead th{font-size:10px}
+ .satb tbody .tag{min-width:24px;padding-inline:4px;font-size:11px}
+ .satb strong{padding:4px 3px;margin-inline:-3px}
+ .satb th:first-child{position:sticky;left:0;background:white}
+ .formulas b{font-size:12px}
+ .reference-scores>div:nth-child(2)>div{grid-template-columns:repeat(3,1fr);grid-auto-flow:row}
+ .reference-scores h3{font-size:13px}
+ .reference-scores b{font-size:16px}
+ .findings h3{font-size:16px}
+ .all-scores h3{font-size:14px}
+}
 @media(max-width:1000px){
  .top{gap:36px}nav{gap:23px}
  .feature{grid-template-columns:minmax(0,1.7fr) minmax(285px,1fr);gap:15px}

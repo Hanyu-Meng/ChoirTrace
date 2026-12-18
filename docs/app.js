@@ -28,7 +28,7 @@ const fmt=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'—';
 const gb=b=>(b/1e9).toFixed(2);
 const pc=(num,den)=>Math.min(100,num*100/den);
 const familiesText=()=>[tr('女高音','Soprano'),tr('女低音','Alto'),tr('男高音','Tenor'),tr('男低音','Bass')];
-let data,roll,page,fold='val',filter='all',span=30,start=0,selected=new Set(families),playAt=0;
+let data,roll,voices,page,fold='val',filter='all',span=30,start=0,selected=new Set(families),playAt=0;
 const navNames=()=>({overview:tr('概览','Overview'),experiments:tr('实验追踪','Experiments'),results:tr('结果分析','Results'),method:tr('研究方法','Method')});
 const arms=['A1','A2','B1','B2','C1','C2','D1','D2'];
 const decoders={A:'TCN + FiLM',B:'Conformer + FiLM',C:'MuScriptor',D:'MERT-v2 × MuScriptor'};
@@ -39,7 +39,7 @@ const intro=()=> {
  const heading={overview:tr('研究概览','Research overview'),experiments:tr('实验追踪','Experiment tracker'),results:tr('结果与分析','Results & analysis'),method:tr('研究方法','Research method')}[page];
  const sub={overview:tr('从合唱混音中识别每个音符的声部、音高与起止时间。','Tracing each note in a choral mix to its voice, pitch, onset and release.'),
   experiments:tr('四条模型路径，八组配对实验。展开查看每次运行的参数和损失曲线。','Four model families and eight study arms. Open a row for runs, seeds and loss curves.'),
-  results:tr('按数据划分查看音符级指标，单独检查合成信号上的错误。','Explore note-level scores by split and inspect synthetic diagnostics separately.'),
+  results:tr('比较八组模型在合成合唱与真实录音上的表现。','Compare eight models on synthetic choirs and real recordings.'),
   method:tr('训练时利用分轨提供监督，推理时只给模型一条混音。','Teach with isolated vocal stems. Transcribe from a single mix.')}[page];
  const when=data.updatedAt.replace('T',' ').slice(0,16)+' UTC';
  return `<div class="heading"><div><h1>${heading}</h1><p>${sub}</p></div><div class="stamp">${ic('clock',15)}<span>${tr('快照','Snapshot')} <time datetime="${data.updatedAt}">${when}</time></span><button id="refresh" aria-label="${tr('刷新进度','Refresh progress')}" title="${tr('刷新进度','Refresh progress')}">${ic('reload',15)}</button></div></div>`;
@@ -47,7 +47,7 @@ const intro=()=> {
 function summary(){
  const t=data.transfer;
  const pct=pc(t.received,t.total);
- const core=data.runs.filter(r=>!r.smoke&&['base','aligned'].includes(r.mode));
+ const core=data.runs.filter(isCore);
  const done=new Set(core.filter(r=>r.state==='done').map(r=>r.arm)).size;
  const running=data.runs.filter(r=>r.state==='running').length;
  const line=(f)=>`<div class="line"><span style="width:${f}%"></span></div>`;
@@ -196,7 +196,7 @@ function table(){
  ${filter==='active'&&!count?`<p class="blank">${tr('暂时没有训练记录，数据验收后先做小规模试跑。','No training logs yet. Pilots follow data verification.')}</p>`:''}
  ${arms.filter(a=>filter==='all'||(filter==='jepa'?a[1]==='2':data.runs.some(r=>r.arm===a))).map(a=>{
   const list=data.runs.filter(r=>r.arm===a);
-  const official=list.filter(r=>!r.smoke&&['base','aligned'].includes(r.mode));
+  const official=list.filter(isCore);
   const r=official.find(r=>r.state==='running')||official.find(r=>r.state==='done')||official.at(-1);
   const title=a[1]==='2'?'Voice-aware JEPA':tr('仅转录','Transcription');
   const extra={A:tr('轻量并行解码基线。','Lightweight parallel decoding baseline.'),B:tr('检验局部自注意力与卷积的贡献。','Evaluate local attention and convolution.'),C:tr('主比较。推理阶段只保留 Mel 音频前缀。','Primary contrast with only the Mel prefix at inference.'),D:tr('在 Mel 前缀上叠加 MERT 上下文，另测推理开销。','Add MERT context to the Mel prefix and measure its cost.')}[a[0]];
@@ -217,11 +217,177 @@ function timeline(){
  const first=stages.findIndex(s=>!s[2]);
  return `<section class="card panel trail"><h2>${tr('数据与训练流程','Data & training pipeline')}</h2><div>${stages.map(([name,text,done],i)=>`<div class="${done?'passed':(i===first||(i===1&&t.received>0))?'current':''}"><span>${done?ic('check',15):i+1}</span><b>${name}</b><small>${text}</small></div>`).join('')}</div></section>`;
 }
+const validF1=v=>Number.isFinite(v)&&v>=0&&v<=1;
+const pctF1=v=>validF1(v)?`${(v*100).toFixed(2)}%`:'—';
+const isCore=r=>!r.smoke&&r.seed===6416&&['base','aligned'].includes(r.mode);
+const modelTag=a=>`<span class="tag ${a[0]}">${a}</span>`;
+const modelLabel=a=>`${modelTag(a)}<span class="modelname">${decoders[a[0]]}${a[1]==='2'?' + JEPA':''}</span>`;
+
+// Keep the eight original runs and their selected decoders separate from pilots,
+// ablations and the additional seeds. Never select a preset on YouChorale.
+function coreScores(split){
+ if(!['val','you'].includes(split))return [];
+ return arms.flatMap(arm=>{
+  const run=data.runs.find(r=>r.arm===arm&&isCore(r)&&r.state==='done');
+  const preset='AB'.includes(arm[0])?'strict':'greedy';
+  const result=run?.results.find(s=>s.fold===split&&s.preset===preset);
+  if(!validF1(result?.macroF1))return [];
+  const parts=voices?.[split]?.[arm];
+  const values=families.map(f=>parts?.[f]);
+  // Accept full precision or four-decimal fractions, never recompute the reported macro.
+  const consistent=values.every(validF1)&&Math.abs(values.reduce((a,b)=>a+b,0)/4-result.macroF1)<0.000051;
+  return [{arm,...result,parts:consistent?parts:null}];
+ });
+}
+const bestOnset=rows=>rows.reduce((best,r)=>!best||r.macroF1>best.macroF1?r:best,null);
+const controls=[
+ ['c2mixture01','c2shifted01','c2anonymous01','c2unmasked01','d2mixture01','d2shifted01','d2anonymous01','d2unmasked01'],
+ ['mixture01','shifted01','cfmixture01','cfshifted01'],
+ ['c102','c202','d102','d202','c103','c203','d103','d203']
+];
+function controlProgress(){
+ const labels=[tr('C / D 分轨对照','C / D stem controls'),tr('A / B 分轨对照','A / B stem controls'),tr('训练种子复核','Additional seeds')];
+ const groups=controls.map(ids=>data.runs.filter(r=>!r.smoke&&ids.includes(r.id)));
+ const trained=rows=>rows.filter(r=>r.state==='done').length;
+ const all=groups.flat(),active=all.find(r=>r.state==='running');
+ return `<section class="card panel exploration">
+  <div class="between sectiontitle"><h2>${tr('探索性对照','Exploratory runs')}<small>${tr('训练完成','Trained')} ${trained(all)} / ${controls.flat().length}</small></h2>
+   ${active?badge('running',`${escapeText(active.id)} · ${n(active.step)} / ${n(active.steps)}`):''}
+  </div>
+  <div class="study-progress">${groups.map((g,i)=>`<div>
+   <div class="between"><b>E${i+1} · ${labels[i]}</b><span>${trained(g)} / ${controls[i].length}</span></div>
+   <div class="line"><span style="width:${pc(trained(g),controls[i].length)}%"></span></div>
+  </div>`).join('')}</div>
+  <p>${tr('各批训练结束后再统一验证，试跑不计入进度。','Validation follows each training batch. Pilots are excluded.')} ${tr('已有合成验证结果','Synthetic scores available')} ${all.filter(r=>r.results.some(s=>s.fold==='val')).length} · YouChorale ${all.filter(r=>r.results.some(s=>s.fold==='you')).length}</p>
+ </section>`;
+}
+
+function highlights(){
+ const splits=['val','you'].map(split=>({split,rows:coreScores(split)}));
+ if(!splits.every(s=>s.rows.length===arms.length))return '';
+ return `<section class="card panel highlights">
+  <div><div class="kicker">${tr('首轮验证 · 单个训练种子','First round · One training seed')}</div>
+   <h2>${tr('分声部起音 Macro F1','SATB onset macro F1')}</h2></div>
+  ${splits.map(({split,rows})=>{
+   const top=bestOnset(rows);
+   return `<div><p>${foldLabels()[split]} · ${top.recordings} ${tr('条录音','recordings')}</p>
+    <div class="leader">${modelTag(top.arm)} <b>${pctF1(top.macroF1)}</b>${tr('最高','highest')}</div></div>`;
+  }).join('')}
+  <a class="more" href="#results" data-open-scores>${tr('查看各声部成绩','Compare voices')}${ic('arrow',16)}</a>
+ </section>`;
+}
+
+function partTable(rows,caption){
+ const columns=[...families,'macroF1','offsetF1'];
+ const value=(r,key)=>families.includes(key)?r.parts?.[key]:r[key];
+ const maxima=columns.map(k=>Math.max(...rows.map(r=>value(r,k)).filter(validF1)));
+ const headers=families.map((f,i)=>`<th scope="col" aria-label="${familiesText()[i]}"><span class="v${f}">${f}</span><span class="partname">${familiesText()[i]}</span></th>`).join('');
+ return `<div class="scroll" tabindex="0" role="region" aria-label="${caption}">
+  <table class="satb" aria-label="${caption}"><thead><tr><th scope="col">${tr('模型','Model')}</th>${headers}
+   <th scope="col">Macro<span class="partname"> F1</span></th><th scope="col">${tr('含止音','+ Offset')}</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr><th scope="row">${modelLabel(r.arm)}</th>${columns.map((k,i)=>{
+   const v=value(r,k);
+   const win=validF1(v)&&v===maxima[i]&&rows.every(row=>validF1(value(row,k)));
+   const number=pctF1(v).replace('%','<span class="score-unit">%</span>');
+   return `<td${k==='macroF1'?' class="macro"':''}>${win?`<strong title="${tr('本列最高','Column leader')}">${number}</strong>`:number}</td>`;
+  }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function metricGuide(example){
+ const exampleText=families.every(f=>validF1(example.parts?.[f]))?
+  `<p><b>${tr('以','Example ·')} ${example.arm} ${tr('为例','')}</b> (${families.map(f=>pctF1(example.parts[f])).join(' + ')}) ÷ 4 ≈ ${pctF1(example.macroF1)}</p>`:'';
+ return `<div class="metric-guide">
+  <h3>${tr('Macro F1 怎么算？','How is macro F1 calculated?')}</h3>
+  <p>${tr('每条录音内，声部和音高相同、起音相差不超过 50 ms 的音符一对一匹配。每个声部跨录音累计命中、误报和漏报。','Match notes one to one within each recording. A hit needs the same voice and pitch, with onsets within 50 ms. Pool hits, false positives and misses across recordings for each voice.')}</p>
+  <div class="formulas">
+   <b>${tr('声部 F1 = 2 × 命中 ÷ (2 × 命中 + 误报 + 漏报)','Voice F1 = 2 × hits ÷ (2 × hits + false positives + misses)')}</b>
+   <b>Macro F1 = (F1<sub>S</sub> + F1<sub>A</sub> + F1<sub>T</sub> + F1<sub>B</sub>) ÷ 4</b>
+  </div>
+  ${exampleText}
+  <p>${tr('每个声部各占 25%。例如，把女低音唱的音符记到女高音，会给女低音增加一次漏报，给女高音增加一次误报。Micro F1 先汇总各声部的计数，再算一次 F1。含止音一列还要求止音误差不超过 50 ms 和参考音长 20% 中的较大值。','Each voice has 25% weight. Labeling an alto note as soprano adds an alto miss and a soprano false positive. Micro F1 pools counts across voices before computing one F1. The offset column also requires the release to fall within 50 ms or 20% of the reference duration, whichever is larger.')}</p>
+ </div>`;
+}
+
+function baselineCard(d2){
+ const base=voices?.baseline;
+ const available=base?.recordings===d2.recordings&&validF1(base.pagct?.agnosticF1);
+ const post=available&&base.postVA;
+ const satb=validF1(post?.macroF1)&&validF1(post?.offsetF1)&&families.every(f=>validF1(post[f]))&&
+  Math.abs(families.reduce((sum,f)=>sum+post[f],0)/4-post.macroF1)<0.000051;
+ const metric=(name,value)=>`<div><small>${name}</small><b>${pctF1(value)}</b></div>`;
+ return `<section class="card panel reports baseline">
+  <div class="between sectiontitle"><h2>${tr('旧模型复测','Historical baseline')} · PagCT</h2>
+   ${available?`<span class="chip">${foldLabels().val} · ${d2.recordings} ${tr('条录音','recordings')}</span>`:badge('planned',tr('等待完整结果','Full results pending'))}</div>
+  <p>${tr('PagCT 输出一条合并音轨，只能直接比较忽略声部的起音 Micro F1。Post-VA 再把音符分配到四个声部，才可计算分声部成绩。','PagCT emits one merged track, so the direct comparison uses voice-agnostic onset micro F1. Post-VA assigns notes to SATB for the per-voice evaluation.')}</p>
+  ${available?`<div class="reference-scores">
+   <div><h3>${tr('忽略声部 · 起音 Micro F1','Voice-agnostic onset micro F1')}</h3>
+    <div>${metric('PagCT',base.pagct.agnosticF1)}${metric('D2',d2.agnosticF1)}</div></div>
+   <div><h3>PagCT + Post-VA · ${tr('分声部 F1','SATB F1')}</h3>
+    ${satb?`<div>${families.map(f=>metric(f,post[f])).join('')}${metric('Macro',post.macroF1)}${metric(tr('含止音','+ Offset'),post.offsetF1)}</div>`:badge('planned',tr('分声部待评测','Voice scores pending'))}</div>
+  </div>`:''}
+  <p>${tr('使用第 299,999 步的 PagCT 和已有的 BiLSTM 声部分配模型。两者使用过 YouChorale 训练，本次在相同的 98 条合成录音上复测，未微调。训练数据和预算与首轮不同，旧训练曲目与合成验证作品的重叠尚未完全排除。','We use PagCT at step 299,999 and a pretrained BiLSTM for voice assignment. Both used YouChorale for training. We evaluate on the same 98 synthetic recordings without fine-tuning. Training data and budgets differ from the study arms. Repertoire overlap with historical training data cannot be ruled out.')}</p>
+ </section>`;
+}
+
+function findings(rows){
+ const real=fold==='you';
+ const c1=rows.find(r=>r.arm==='C1'),c2=rows.find(r=>r.arm==='C2');
+ const diff=(c2.macroF1-c1.macroF1)*100;
+ const delta=(diff>=0?'+':'−')+Math.abs(diff).toFixed(real?3:2);
+ const interval=real?'[−1.542, −0.078]':'[−2.06, +5.13]';
+ const works=real?24:97;
+ return `<div class="findings">
+  <article class="card panel"><div class="kicker">${tr('主对照','Primary comparison')} · C2 − C1</div>
+   <h3>${delta} ${tr('个百分点','percentage points')}</h3>
+   <p>${tr(`按 ${works} 部作品配对重采样 2,000 次，95% 区间为 ${interval} 个百分点。`,`The 95% interval is ${interval} percentage points across 2,000 paired bootstrap draws from ${works} works. `)}
+   ${real?tr('在这次真实录音验证中，加入分轨 JEPA 后得分下降。','Stem JEPA reduced the score on this set of real recordings.'):tr('区间包含零，尚无法确认分轨 JEPA 能稳定提高得分。','The interval includes zero. A consistent benefit from stem JEPA remains uncertain.')}
+   ${tr('区间仅反映作品差异。','This interval captures variation across works only.')}</p>
+  </article>
+  <article class="card panel"><div class="kicker">${tr('时长诊断','Duration check')} · D2</div>
+   <h3>${tr('恰好五秒的预测音符','Notes lasting exactly five seconds')}</h3>
+   <p>${tr('合成验证中有 8 / 45,089 个原始预测恰好五秒（0.018%），YouChorale 中有 8,486 / 39,286 个（21.60%）。五秒也是解码窗长，跨窗延音处理值得复查。','Exactly five seconds accounted for 8 of 45,089 raw predictions on synthetic validation (0.018%) and 8,486 of 39,286 on YouChorale (21.60%). This matches the decoding window length and warrants checking how ties cross windows.')}</p>
+  </article>
+ </div>`;
+}
+function scoreTabs(){
+ return `<div class="seg" role="group" aria-label="${tr('选择数据集','Choose split')}">${Object.entries(foldLabels()).map(([f,t])=>`<button data-fold="${f}" aria-pressed="${fold===f}">${t}</button>`).join('')}</div>`;
+}
+function scoreDetail(items){
+ const fields=[tr('运行与设置','Run / preset'),tr('录音','N'),'Macro F1',tr('含止音','+ Offset'),tr('声部存在','Presence'),tr('忽略声部','Agnostic'),'RTF','MiB'];
+ return `<div class="scroll"><table><thead><tr>${fields.map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${items.map(x=>`<tr><th scope="row">${escapeText(x.arm)} · ${escapeText(x.id)} / ${escapeText(x.preset)}</th><td>${n(x.recordings)}</td>${[x.macroF1,x.offsetF1,x.presenceF1,x.agnosticF1].map(v=>`<td>${pctF1(v)}</td>`).join('')}<td>${fmt(x.rtf)}</td><td>${fmt(x.peakMiB,0)}</td></tr>`).join('')}</tbody></table></div>
+  <p>${tr('忽略声部使用起音 Micro F1。RTF 为推理时长除以音频时长，越低越快。MiB 为峰值分配显存。','Agnostic scores use onset micro F1. RTF measures inference time divided by audio duration. Lower is faster. MiB indicates peak allocated GPU memory.')}</p>`;
+}
 function scores(){
- const items=data.runs.flatMap(r=>r.results.filter(s=>s.fold===fold).map(s=>({...s,arm:r.arm,id:r.id})));
- return `<section class="card panel reports"><div class="between sectiontitle"><h2>${tr('正式评测','Evaluation')}</h2><div class="seg">${Object.entries(foldLabels()).map(([f,t])=>`<button data-fold="${f}" aria-pressed="${fold===f}">${t}</button>`).join('')}</div></div>
- ${items.length?`<div class="scroll"><table><thead><tr>${['Run',tr('录音','N'),'Onset F1','Offset F1','Presence F1','Agnostic F1','RTF','MiB'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${items.map(x=>`<tr><th>${x.arm} · ${escapeText(x.id)} / ${x.preset}</th><td>${x.recordings}</td>${[x.macroF1,x.offsetF1,x.presenceF1,x.agnosticF1,x.rtf,x.peakMiB].map((v,i)=>`<td>${fmt(v,i===5?0:3)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p>${tr('F1 范围为 0–1。RTF 为运行时长除以音频时长，越低越快。','F1 is reported on a 0–1 scale. Lower real-time factor (RTF) means faster inference.')}</p>`:
- `<div class="empty">${ic(fold==='test'?'shield':'flask',24)}<div><b>${tr('尚无正式评分','No scores yet')}</b><p>${{val:tr('完成训练后，在合成验证集上选择设置。','Choose settings on synthetic validation after training.'),you:tr('内部选择结束后，评估 24 部作品的 40 条真实录音。','After internal selection, evaluate 40 real recordings of 24 works.'),test:tr('候选模型冻结后才打开内部测试集。','Internal test remains sealed until model selection is frozen.')}[fold]}</p></div></div>`}</section>`;
+ const items=data.runs.filter(r=>!r.smoke).flatMap(r=>r.results.filter(s=>s.fold===fold).map(s=>({...s,arm:r.arm,id:r.id})));
+ const rows=coreScores(fold);
+ if(page!=='results'||rows.length!==arms.length){
+  const empty={
+   val:tr('在合成验证集上选择设置。','Choose settings on synthetic validation.'),
+   you:tr('内部选择结束后，评估 24 部作品的 40 条真实录音。','After internal selection, evaluate 40 real recordings of 24 works.'),
+   test:tr('候选模型冻结后才打开内部测试集。','Internal test remains sealed until model selection is frozen.')
+  };
+  return `<section class="card panel reports"><div class="between sectiontitle"><h2>${tr('正式评测','Evaluation')}</h2>${scoreTabs()}</div>
+   ${items.length?scoreDetail(items):`<div class="empty">${ic(fold==='test'?'shield':'flask',24)}<div><b>${tr('尚无正式评分','No scores yet')}</b><p>${empty[fold]}</p></div></div>`}</section>`;
+ }
+ const real=fold==='you',best=bestOnset(rows),d2=rows.find(r=>r.arm==='D2');
+ const caption=tr('分声部起音 F1','Onset F1 by voice');
+ return `<section class="card panel reports">
+  <div class="between sectiontitle voice-header"><h2>${caption}<span class="mobile-unit"> (%)</span></h2>${scoreTabs()}</div>
+  <div class="between score-heading">
+   <div><div class="leader">${modelTag(best.arm)}<b>${pctF1(best.macroF1)}</b>${tr('起音 Macro F1 最高','Highest onset macro F1')}</div>
+    <p>${best.recordings} ${tr('条录音','recordings')} · ${real?24:97} ${tr('部作品','works')} · ${tr('首轮单种子','Single training seed')} 6416</p></div>
+   <p>${real?tr('D2 从合成验证的 57.93% 降至 4.54%。忽略声部后，八组的起音 Micro F1 仍均低于 10%。','D2 fell from 57.93% on synthetic validation to 4.54%. Even ignoring voice, all eight onset micro F1 scores were under 10%.'):tr('D2 在女低音、男高音和男低音上领先，女高音由 D1 领先。D2 比 D1 高 0.36 个百分点，95% 作品区间 [−0.71, +1.48]。','D2 leads on alto, tenor and bass. D1 leads on soprano. D2 exceeds D1 by 0.36 percentage points, with a 95% interval across works of [−0.71, +1.48].')}</p>
+  </div>
+  ${partTable(rows,caption)}
+  <p class="table-note">${tr('高亮为各列最高分。每组 2,000 步，A/B 采用 strict，C/D 采用 greedy。只有编号 2 加入分轨 JEPA。','Highlights mark the highest score per column. Each run used 2,000 steps, with strict decoding for A/B and greedy for C/D. Arms ending in 2 add stem JEPA.')}</p>
+  ${rows.every(r=>r.parts)?'':`<p>${tr('缺少匹配的声部数据，暂以横线标注。','Dashes indicate unavailable voice scores.')}</p>`}
+  ${real?'':`<p class="table-note">${tr('合成验证折有 101 条录音，统一排除 3 条未通过质检的录音，余下 98 条共 44,874 个参考音符。','Three of 101 recordings failed quality checks. All systems use the same 98 eligible recordings and 44,874 reference notes.')}</p>`}
+  ${metricGuide(best)}
+ </section>
+ ${real?'':baselineCard(d2)}
+ ${findings(rows)}
+ ${controlProgress()}
+ <details class="card panel reports all-scores"><summary class="between"><h3>${tr('全部运行与解码设置','All runs and decoding presets')} · ${foldLabels()[fold]}</h3>${ic('down')}</summary>${scoreDetail(items)}</details>`;
 }
 function analysis(){
  const bins=Array.from({length:6},(_,i)=>roll.predicted.filter(row=>Math.floor(row[2]/5)===i).length);
@@ -244,11 +410,21 @@ function render(){
  document.title=navNames()[page]+' · ChoirTrace';
  byId('nav').innerHTML=Object.entries(navNames()).map(([k,v])=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${v}</a>`).join('');
  byId('lang').textContent=en?'中文':'EN';
- byId('main').innerHTML=intro()+({overview:()=>summary()+piano()+timeline()+table(),experiments:()=>timeline()+table()+scores(),results:()=>scores()+piano()+analysis(),method:()=>methods()})[page]();
+ byId('main').innerHTML=intro()+({
+  overview:()=>highlights()+summary()+piano()+timeline()+table(),
+  experiments:()=>timeline()+controlProgress()+table()+scores(),
+  results:()=>scores()+(fold==='test'?'':piano()+analysis()),
+  method:()=>methods()
+ })[page]();
  byId('foot').innerHTML=`<div><b>ChoirTrace</b><span>·</span>${tr('每 30 分钟检查，有变化时更新','Checked every 30 min, published on change')}</div><div><a href="./progress.json" download>${ic('download',14)}${tr('进度数据','Snapshot')}</a><a href="${dir}experiments">${tr('实验档案','Evidence')}${ic('out',13)}</a></div>`;
  byId('refresh').onclick=()=>load(true);
  document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render();});
- document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{fold=b.dataset.fold;render();});
+ const resultLink=$('[data-open-scores]');
+ if(resultLink)resultLink.onclick=()=>{fold='val';};
+ document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{
+  fold=b.dataset.fold;render();
+  $('[data-fold="'+fold+'"]').focus({preventScroll:true});
+ });
  document.querySelectorAll('[data-figure]').forEach(b=>b.onclick=()=>{byId('diagram').src=b.querySelector('img').src;byId('diagram').alt=b.querySelector('img').alt;byId('figure').showModal();});
  initRoll();
 }
@@ -259,8 +435,13 @@ function notice(str){
 async function load(manual=false){
  try{
   const get=async p=>{const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw Error();return r.json();};
-  const [snapshot,probe]=await Promise.all([get('./progress.json'),roll||get('./roll.json')]);
-  if(!data||data.updatedAt!==snapshot.updatedAt){const previous=data;data=snapshot;roll=probe;try{render();}catch(e){data=previous;throw e;}if(manual)notice(tr('进度已更新','Snapshot refreshed'));}
+  const [snapshot,probe,parts]=await Promise.all([get('./progress.json'),roll||get('./roll.json'),get('./voices.json').catch(()=>voices)]);
+  if(!data||data.updatedAt!==snapshot.updatedAt||JSON.stringify(parts)!==JSON.stringify(voices)){
+   const previous=data,previousVoices=voices;
+   data=snapshot;roll=probe;voices=parts;
+   try{render();}catch(e){data=previous;voices=previousVoices;throw e;}
+   if(manual)notice(tr('进度已更新','Snapshot refreshed'));
+  }
   else if(manual)notice(tr('已是最新发布的快照','Latest published snapshot loaded'));
  }catch(e){
   if(!data)byId('main').innerHTML='<p class="blank">无法载入快照，请通过 HTTP 打开。Serve this directory over HTTP to load the snapshot.</p>';
