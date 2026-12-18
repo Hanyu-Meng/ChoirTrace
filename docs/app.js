@@ -258,7 +258,9 @@ function controlProgress(){
    <div class="between"><b>E${i+1} · ${labels[i]}</b><span>${trained(g)} / ${controls[i].length}</span></div>
    <div class="line"><span style="width:${pc(trained(g),controls[i].length)}%"></span></div>
   </div>`).join('')}</div>
-  <p>${tr('各批训练结束后再统一验证，试跑不计入进度。','Validation follows each training batch. Pilots are excluded.')} ${tr('已有合成验证结果','Synthetic scores available')} ${all.filter(r=>r.results.some(s=>s.fold==='val')).length} · YouChorale ${all.filter(r=>r.results.some(s=>s.fold==='you')).length}</p>
+  <p>${tr('E1 和 E2 检验混音目标、分轨错时等训练条件，E3 更换训练种子复核。每批训练后统一验证，试跑不计数。','E1 and E2 vary supervision, including mixture and time-shifted targets. E3 repeats training with new seeds. Validation follows each batch. Pilots are excluded.')} ${tr('已有合成验证结果','Synthetic scores available')} ${all.filter(r=>r.results.some(s=>s.fold==='val')).length} · YouChorale ${all.filter(r=>r.results.some(s=>s.fold==='you')).length}</p>
+  <details class="controls-help"><summary>${tr('看懂对照实验名称','How to read control names')}</summary>
+   <p>${tr('mixture 改为预测混音表征。shifted 将分轨目标平移半个片段。anonymous 让各声部共用一个查询。unmasked 让模型听到原本被遮住的音频。它们分别检验分轨、时间对齐、声部身份和遮挡的作用。','Mixture predicts mixture features. Shifted displaces the stem target by half a clip. Anonymous shares one query across voices. Unmasked restores the hidden audio. These controls test stem specificity, timing, voice identity and masking.')}</p></details>
  </section>`;
 }
 
@@ -285,7 +287,7 @@ function partTable(rows,caption){
  return `<div class="scroll" tabindex="0" role="region" aria-label="${caption}">
   <table class="satb" aria-label="${caption}"><thead><tr><th scope="col">${tr('模型','Model')}</th>${headers}
    <th scope="col">Macro<span class="partname"> F1</span></th><th scope="col">${tr('含止音','+ Offset')}</th></tr></thead>
-  <tbody>${rows.map(r=>`<tr><th scope="row">${modelLabel(r.arm)}</th>${columns.map((k,i)=>{
+  <tbody>${rows.map(r=>`<tr><th scope="row"><button class="inspect-arm" data-arm-select="${r.arm}" aria-controls="model-explainer" title="${tr('查看设置','View settings')}">${modelLabel(r.arm)}${ic('arrow',13)}</button></th>${columns.map((k,i)=>{
    const v=value(r,k);
    const win=validF1(v)&&v===maxima[i]&&rows.every(row=>validF1(value(row,k)));
    const number=pctF1(v).replace('%','<span class="score-unit">%</span>');
@@ -304,28 +306,39 @@ function metricGuide(example){
    <b>Macro F1 = (F1<sub>S</sub> + F1<sub>A</sub> + F1<sub>T</sub> + F1<sub>B</sub>) ÷ 4</b>
   </div>
   ${exampleText}
-  <p>${tr('每个声部各占 25%。例如，把女低音唱的音符记到女高音，会给女低音增加一次漏报，给女高音增加一次误报。Micro F1 先汇总各声部的计数，再算一次 F1。含止音一列还要求止音误差不超过 50 ms 和参考音长 20% 中的较大值。','Each voice has 25% weight. Labeling an alto note as soprano adds an alto miss and a soprano false positive. Micro F1 pools counts across voices before computing one F1. The offset column also requires the release to fall within 50 ms or 20% of the reference duration, whichever is larger.')}</p>
+  <p>${tr('每个声部各占 25%。例如，把女低音独唱的一个音记到女高音，会给女低音增加一次漏报，给女高音增加一次误报。Micro F1 先汇总各声部的计数，再算一次 F1。含止音一列还要求止音误差不超过 50 ms 和参考音长 20% 中的较大值。','Each voice has 25% weight. Labeling an alto note as soprano adds an alto miss and a soprano false positive. Micro F1 pools counts across voices before computing one F1. The offset column also requires the release to fall within 50 ms or 20% of the reference duration, whichever is larger.')}</p>
  </div>`;
 }
 
 function baselineCard(d2){
- const base=voices?.baseline;
- const available=base?.recordings===d2.recordings&&validF1(base.pagct?.agnosticF1);
- const post=available&&base.postVA;
- const satb=validF1(post?.macroF1)&&validF1(post?.offsetF1)&&families.every(f=>validF1(post[f]))&&
-  Math.abs(families.reduce((sum,f)=>sum+post[f],0)/4-post.macroF1)<0.000051;
- const metric=(name,value)=>`<div><small>${name}</small><b>${pctF1(value)}</b></div>`;
+ const base=voices?.baseline?.recordings===d2.recordings?voices.baseline:null;
+ const complete=r=>validF1(r?.macroF1)&&validF1(r?.offsetF1)&&validF1(r?.agnosticF1)&&
+  families.every(f=>validF1(r[f]))&&Math.abs(families.reduce((sum,f)=>sum+r[f],0)/4-r.macroF1)<0.000051;
+ const post=complete(base?.postVA)?base.postVA:null;
+ const paw=complete(base?.pawct)?base.pawct:null;
+ const d={...d2.parts,macroF1:d2.macroF1,offsetF1:d2.offsetF1,agnosticF1:d2.agnosticF1};
+ const rows=[['macroF1','Macro F1'],...families.map((f,i)=>[f,`<span class="v${f}">${f}</span> ${familiesText()[i]}`]),
+             ['offsetF1',tr('含止音','+ Offset')],['agnosticF1',tr('忽略声部','Agnostic')]];
+ const pp=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(2);
+ const interval=(name,r)=>{
+  const ci=r?.d2MinusCI95;
+  if(!Array.isArray(ci)||ci.length!==2||!ci.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)||ci[1]<ci[0])return '';
+  return `<span><b>D2 − ${name}</b> ${pp(d.macroF1-r.macroF1)} &nbsp; [${ci.map(pp).join(', ')}]</span>`;
+ };
+ const comparisons=interval('PagCT + Post-VA',post)+interval('PawCT',paw);
+ const pending=tr('待评','Pending');
+ const single=base?.pagct?.agnosticF1;
  return `<section class="card panel reports baseline">
-  <div class="between sectiontitle"><h2>${tr('旧模型复测','Historical baseline')} · PagCT</h2>
-   ${available?`<span class="chip">${foldLabels().val} · ${d2.recordings} ${tr('条录音','recordings')}</span>`:badge('planned',tr('等待完整结果','Full results pending'))}</div>
-  <p>${tr('PagCT 输出一条合并音轨，只能直接比较忽略声部的起音 Micro F1。Post-VA 再把音符分配到四个声部，才可计算分声部成绩。','PagCT emits one merged track, so the direct comparison uses voice-agnostic onset micro F1. Post-VA assigns notes to SATB for the per-voice evaluation.')}</p>
-  ${available?`<div class="reference-scores">
-   <div><h3>${tr('忽略声部 · 起音 Micro F1','Voice-agnostic onset micro F1')}</h3>
-    <div>${metric('PagCT',base.pagct.agnosticF1)}${metric('D2',d2.agnosticF1)}</div></div>
-   <div><h3>PagCT + Post-VA · ${tr('分声部 F1','SATB F1')}</h3>
-    ${satb?`<div>${families.map(f=>metric(f,post[f])).join('')}${metric('Macro',post.macroF1)}${metric(tr('含止音','+ Offset'),post.offsetF1)}</div>`:badge('planned',tr('分声部待评测','Voice scores pending'))}</div>
-  </div>`:''}
-  <p>${tr('使用第 299,999 步的 PagCT 和已有的 BiLSTM 声部分配模型。两者使用过 YouChorale 训练，本次在相同的 98 条合成录音上复测，未微调。训练数据和预算与首轮不同，旧训练曲目与合成验证作品的重叠尚未完全排除。','We use PagCT at step 299,999 and a pretrained BiLSTM for voice assignment. Both used YouChorale for training. We evaluate on the same 98 synthetic recordings without fine-tuning. Training data and budgets differ from the study arms. Repertoire overlap with historical training data cannot be ruled out.')}</p>
+  <div class="between sectiontitle"><h2>${tr('旧模型复测','Historical baselines')} · PagCT / PawCT</h2>
+   <span class="chip">${foldLabels().val} · ${d2.recordings} ${tr('条录音','recordings')}</span></div>
+  <p>${tr('PagCT 输出一条合并音轨。Post-VA 用已有的 BiLSTM 给预测音符分配声部。PawCT 直接输出四个声部。','PagCT emits one merged track. Post-VA uses a pretrained BiLSTM to label those notes. PawCT predicts the four voices directly.')}</p>
+  ${validF1(single)?`<p class="plain-score"><b>PagCT</b> · ${tr('忽略声部的起音 Micro F1','Voice-agnostic onset micro F1')} <b>${pctF1(single)}</b> &nbsp; · &nbsp; D2 <b>${pctF1(d.agnosticF1)}</b></p>`:''}
+  <div class="scroll"><table class="legacy-table" aria-label="${tr('旧模型与 D2 的合成验证成绩','Synthetic validation scores for historical models and D2')}">
+   <thead><tr><th scope="col">${tr('指标','Metric')}</th><th scope="col">PagCT<br>+ Post-VA</th><th scope="col">PawCT<br>base</th><th scope="col">D2</th></tr></thead>
+   <tbody>${rows.map(([k,title])=>`<tr><th scope="row">${title}</th>${[post,paw,d].map(r=>`<td>${r?pctF1(r[k]):k==='macroF1'?pending:'—'}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>
+  ${comparisons?`<div class="legacy-ci">${comparisons}</div><p>${tr('上方为起音 Macro F1 差值和 95% 区间，单位为百分点。按 97 部作品配对重采样 2,000 次。','Onset macro F1 differences and 95% intervals in percentage points, based on 2,000 paired bootstrap draws over 97 works.')}</p>`:''}
+  <p>${tr('均采用第 299,999 步权重，未微调。帧、起音、止音阈值依次为 PagCT 0.07 / 0.03 / 0.003，PawCT 0.05 / 0.01 / 0.01。旧模型使用过 YouChorale 训练，训练数据和预算与首轮不同，尚无法完全排除作品重叠。忽略声部一行使用起音 Micro F1，保留跨声部的同音同起参考。','Both use step 299,999 without fine-tuning. Frame / onset / offset thresholds are 0.07 / 0.03 / 0.003 for PagCT and 0.05 / 0.01 / 0.01 for PawCT. They trained on YouChorale under different budgets from the study arms. Repertoire overlap cannot be ruled out. Voice-agnostic onset micro F1 retains simultaneous unison references across parts.')}</p>
  </section>`;
 }
 
@@ -352,10 +365,75 @@ function findings(rows){
 function scoreTabs(){
  return `<div class="seg" role="group" aria-label="${tr('选择数据集','Choose split')}">${Object.entries(foldLabels()).map(([f,t])=>`<button data-fold="${f}" aria-pressed="${fold===f}">${t}</button>`).join('')}</div>`;
 }
+let guideArm='D2';
+const coreRun=arm=>data.runs.find(r=>isCore(r)&&r.arm===arm);
+const presetRows=[
+ ['default',.50,.50,.30,.50,.40],['sensitive',.30,.35,.20,.40,.35],['strict',.60,.65,.45,.60,.50]
+];
+function armGuide(arm){
+ const run=coreRun(arm),group=arm[0],aux=arm[1]==='2',frames='AB'.includes(group);
+ const method={
+  A:tr('冻结的 MERT-v2 混音特征与局部频谱一起输入五层时间卷积网络（TCN）。FiLM 根据声部调整特征，同一时刻可以预测多个声部的音符。','A five-layer temporal convolutional network combines frozen MERT-v2 mixture features with a local spectrum. FiLM adjusts features for each part so several voices can sing at once.'),
+  B:tr('输入是冻结的 MERT-v2 混音特征和局部频谱。四层 Conformer 把局部自注意力和卷积结合起来，再由 FiLM 为不同声部调整特征。','The inputs are frozen MERT-v2 mixture features and a local spectrum. Four Conformer blocks combine local self-attention and convolution. FiLM then adjusts the features for each part.'),
+  C:tr('MuScriptor-small 读取 5 秒混音的 Mel 频谱，依次生成声部、时间、音高及开关音等事件。推理时只用这条混音的 Mel 特征。','MuScriptor-small reads a five-second Mel spectrogram and generates part, time, pitch and note-on/off events. Its only audio input at inference is the mixture Mel spectrogram.'),
+  D:tr('MuScriptor-small 读取 5 秒 Mel 频谱，同时融入 MERT-v2 从 30 秒混音中提取的上下文。它同时改变了特征来源和可用上下文长度。','MuScriptor-small combines a five-second Mel input with MERT-v2 context computed from 30 seconds of the mixture. This changes both the feature source and available context.')
+ }[group];
+ const objective=aux?tr('分声部转录 + Voice-aware JEPA。训练时遮住一段混音信息，给定声部和时刻，预测对应分轨的 MERT 表征。辅助损失权重为 0.05，推理时移除辅助分支。','Transcription plus voice-aware JEPA. During training, part and time guide the prediction of isolated-stem MERT features from a masked mixture. The auxiliary loss weight is 0.05. Inference drops this branch.'):tr('只训练分声部转录。监督标签已经包含声部信息，不加分轨表征预测损失。','Voice-aware transcription only. Note labels already identify the part. There is no stem-prediction loss.');
+ const decode=frames?tr('每 10 ms 并行输出各声部、各音高的概率。先融合重叠的 30 秒窗口，再用阈值组成音符。三种设置共用同一份权重。','Predict each part and pitch in parallel every 10 ms. Blend overlapping 30-second windows before thresholding. Three presets reuse the same trained weights.'):tr('greedy 表示贪心解码。每一步只选符合音符语法且得分最高的符号。每个 5 秒窗口最多 2,000 个符号，跨窗延音来自上一窗的预测。','Greedy decoding selects the highest-scoring valid token at each step. Each five-second window has a 2,000-token budget. Held notes carry over from the previous prediction.');
+ const config=frames?tr('732 首可用训练曲目 · 学习率 0.0005','732 eligible training tracks · Learning rate 0.0005'):tr('659 首可用，实际训练 648 首 · 学习率 0.0002 · LoRA 秩 8','648 of 659 eligible tracks sampled · Learning rate 0.0002 · LoRA rank 8');
+ const chosen=frames?'strict':'greedy';
+ const score=run.results.find(x=>x.fold===fold&&x.preset===chosen);
+ const matched=run.results.filter(x=>x.fold===fold);
+ const info=[[tr('输入与模型','Input and model'),method],[tr('训练目标','Training objective'),objective],[tr('音符解码','Decoding'),decode]];
+ return `<div class="guide-summary">
+   <div><h3>${modelLabel(arm)}</h3><p>${config}</p></div>
+   <div><b>${arm} · ${escapeText(run.id)} / ${chosen}</b><p>${foldLabels()[fold]} · Macro F1 <b>${pctF1(score?.macroF1)}</b></p></div>
+  </div>
+  <div class="guide-explain">${info.map(([title,desc])=>`<div><b>${title}</b><p>${desc}</p></div>`).join('')}</div>
+  ${frames?`<div class="scroll"><table class="thresholds" aria-label="${tr('逐帧解码阈值','Frame thresholds')}"><thead><tr>
+   ${[tr('预设','Preset'),tr('起音','Onset'),tr('帧激活','Frame'),tr('释放','Release'),tr('止音','Offset'),tr('声部存在','Presence'),'Macro F1'].map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead>
+   <tbody>${presetRows.map(([p,...xs])=>`<tr class="${p===chosen?'chosen':''}"><th scope="row">${p}</th>${xs.map(v=>`<td>${v.toFixed(2)}</td>`).join('')}<td>${pctF1(matched.find(x=>x.preset===p)?.macroF1)}</td></tr>`).join('')}</tbody></table></div>
+   <p class="guide-note">${tr('default 为默认值。sensitive 降低门槛，更容易检出弱音，也可能增加误报。strict 提高门槛，四个逐帧模型都在合成验证集上选中它。YouChorale 只评选定的设置。','Default uses the standard thresholds. Sensitive lowers them, which can recover quiet notes and add false positives. Strict raises them and scored highest on synthetic validation for all four frame models. Only the chosen preset ran on YouChorale.')}</p>
+   <p class="guide-note">${tr('起音和止音用于找音符边界。如果没有起音峰，帧激活可补找起点。释放阈值控制延音能否持续。声部存在阈值用于筛掉整首歌都不活跃的分部。','Onset and offset locate boundaries. Frame activation can recover a start without an onset peak. Release controls how long the note sustains. Presence filters inactive parts over the whole recording.')}</p>`:
+   `<p class="guide-note">${tr('MuScriptor-small 有 14 层、12 个注意力头和 768 维隐藏状态。LoRA 用少量参数适配冻结的主干。5 秒是窗口长度，音符可以跨窗延续。','MuScriptor-small uses 14 layers, 12 attention heads and a hidden width of 768. LoRA adapts the frozen backbone with low-rank updates. Notes may span multiple five-second windows.')}</p>`}`;
+}
+function guide(){
+ return `<section class="card panel models-guide" id="models-guide">
+  <div class="between sectiontitle"><h2>${tr('模型与解码设置','Models and decoding')}</h2><span class="chip">${tr('首轮 · 每组 2,000 步','First round · 2,000 steps per arm')}</span></div>
+  <p>${tr('字母 A–D 代表四种架构。数字 1 表示只训练转录，2 表示加入分轨 JEPA。中间的编号标识训练记录，斜杠后是解码方式。','Letters A–D identify the architecture. A final 1 means transcription alone and 2 adds stem JEPA. The run ID comes next, followed by the decoding preset after the slash.')}</p>
+  <div class="arm-picker" role="group" aria-label="${tr('选择一个模型查看设置','Inspect a model')}">${arms.map(a=>`<button data-arm-select="${a}" aria-pressed="${guideArm===a}" aria-controls="model-explainer">${a}<small>${escapeText(coreRun(a).id)}</small></button>`).join('')}</div>
+  <div id="model-explainer" aria-live="polite">${armGuide(guideArm)}</div>
+  <p class="guide-foot">${tr('推理时只输入一条混音，输出的 12 个分部标签按 S/A/T/B 汇总。首轮随机种子为 6416，每累积两段的梯度就更新一次权重。要看 JEPA 的作用，可对比同一字母下的两组，例如 A1 和 A2。跨架构时还要考虑训练曲目和片段长度差异。','All eight take one mixture at inference. Twelve part labels map to four SATB families. Seed 6416, two clips per update. Compare matched pairs such as A1 and A2 to study JEPA. Eligible training tracks and clip lengths vary across architectures.')}</p>
+ </section>`;
+}
+function wireGuide(){
+ const target=byId('model-explainer');
+ if(!target)return;
+ document.querySelectorAll('[data-arm-select]').forEach(b=>b.onclick=()=>{
+   guideArm=b.dataset.armSelect;
+   target.innerHTML=armGuide(guideArm);
+   document.querySelectorAll('.arm-picker button').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.armSelect===guideArm));
+   if(!b.closest('.arm-picker')){
+    document.querySelector('.arm-picker [aria-pressed=true]').focus({preventScroll:true});
+    byId('models-guide').scrollIntoView({block:'start'});
+   }
+ });
+}
 function scoreDetail(items){
+ const expand=x=>{
+  const name=`${escapeText(x.arm)} · ${escapeText(x.id)} / ${escapeText(x.preset)}`;
+  if(!arms.includes(x.arm)||coreRun(x.arm)?.id!==x.id)return name;
+  const setting=presetRows.find(([p])=>x.preset===p);
+  const title=decoders[x.arm[0]]+(x.arm.endsWith('2')?' + JEPA':'');
+  const spec=setting?
+    tr('起音 / 帧激活 / 释放 / 止音 / 声部存在','Onset / frame / release / offset / presence')+' · '+setting.slice(1).map(n=>n.toFixed(2)).join(' / '):
+    tr('5 秒窗。每步选符合音符语法且得分最高的符号。','Five-second windows. Choose the highest-scoring valid token at each step.');
+  return `<details class="run-info"><summary>${name}</summary><b>${title}</b><p>${spec}</p></details>`;
+ };
+ const codebook=items.some(x=>x.id==='d201')?`<p class="codebook"><b>D2 · d201 / greedy</b> &nbsp; ${tr('展开行首编号可看设置。D2 使用 MERT-v2、MuScriptor 和声部 JEPA。d201 是这一组的第 1 次正式训练。greedy 表示贪心解码，每步在符合音符语法的选项中选分数最高的符号。','Expand a run label for its settings. D2 combines MERT-v2, MuScriptor and voice-aware JEPA. Run d201 is its first full training run. Greedy decoding selects the highest-scoring valid token at each step.')}</p>`:'';
  const fields=[tr('运行与设置','Run / preset'),tr('录音','N'),'Macro F1',tr('含止音','+ Offset'),tr('声部存在','Presence'),tr('忽略声部','Agnostic'),'RTF','MiB'];
- return `<div class="scroll"><table><thead><tr>${fields.map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${items.map(x=>`<tr><th scope="row">${escapeText(x.arm)} · ${escapeText(x.id)} / ${escapeText(x.preset)}</th><td>${n(x.recordings)}</td>${[x.macroF1,x.offsetF1,x.presenceF1,x.agnosticF1].map(v=>`<td>${pctF1(v)}</td>`).join('')}<td>${fmt(x.rtf)}</td><td>${fmt(x.peakMiB,0)}</td></tr>`).join('')}</tbody></table></div>
-  <p>${tr('忽略声部使用起音 Micro F1。RTF 为推理时长除以音频时长，越低越快。MiB 为峰值分配显存。','Agnostic scores use onset micro F1. RTF measures inference time divided by audio duration. Lower is faster. MiB indicates peak allocated GPU memory.')}</p>`;
+ return `${codebook}<div class="scroll"><table><thead><tr>${fields.map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${items.map(x=>`<tr><th scope="row">${expand(x)}</th><td>${n(x.recordings)}</td>${[x.macroF1,x.offsetF1,x.presenceF1,x.agnosticF1].map(v=>`<td>${pctF1(v)}</td>`).join('')}<td>${fmt(x.rtf)}</td><td>${fmt(x.peakMiB,0)}</td></tr>`).join('')}</tbody></table></div>
+  <p>${tr('声部存在 F1 只看每条录音中是否有这个声部。忽略声部使用起音 Micro F1。RTF 是推理时长除以音频时长，例如 0.05 表示处理 100 秒音频约需 5 秒。MiB 是评测时 PyTorch 分配的峰值显存。','Presence F1 checks whether each voice occurs in a recording. Agnostic uses onset micro F1 without matching voices. RTF is inference time divided by audio duration. At 0.05, 100 seconds takes about 5 seconds. MiB reports peak GPU memory allocated by PyTorch during evaluation.')}</p>`;
 }
 function scores(){
  const items=data.runs.filter(r=>!r.smoke).flatMap(r=>r.results.filter(s=>s.fold===fold).map(s=>({...s,arm:r.arm,id:r.id})));
@@ -379,11 +457,12 @@ function scores(){
    <p>${real?tr('D2 从合成验证的 57.93% 降至 4.54%。忽略声部后，八组的起音 Micro F1 仍均低于 10%。','D2 fell from 57.93% on synthetic validation to 4.54%. Even ignoring voice, all eight onset micro F1 scores were under 10%.'):tr('D2 在女低音、男高音和男低音上领先，女高音由 D1 领先。D2 比 D1 高 0.36 个百分点，95% 作品区间 [−0.71, +1.48]。','D2 leads on alto, tenor and bass. D1 leads on soprano. D2 exceeds D1 by 0.36 percentage points, with a 95% interval across works of [−0.71, +1.48].')}</p>
   </div>
   ${partTable(rows,caption)}
-  <p class="table-note">${tr('高亮为各列最高分。每组 2,000 步，A/B 采用 strict，C/D 采用 greedy。只有编号 2 加入分轨 JEPA。','Highlights mark the highest score per column. Each run used 2,000 steps, with strict decoding for A/B and greedy for C/D. Arms ending in 2 add stem JEPA.')}</p>
+  <p class="table-note">${tr('点模型名查看设置。高亮为各列最高分。A/B 用 strict，C/D 用 greedy。只有编号 2 加入分轨 JEPA。','Select a model to see its settings. Highlights mark the column leaders. A/B use strict and C/D use greedy. Arms ending in 2 add stem JEPA.')}</p>
   ${rows.every(r=>r.parts)?'':`<p>${tr('缺少匹配的声部数据，暂以横线标注。','Dashes indicate unavailable voice scores.')}</p>`}
   ${real?'':`<p class="table-note">${tr('合成验证折有 101 条录音，统一排除 3 条未通过质检的录音，余下 98 条共 44,874 个参考音符。','Three of 101 recordings failed quality checks. All systems use the same 98 eligible recordings and 44,874 reference notes.')}</p>`}
   ${metricGuide(best)}
  </section>
+ ${guide()}
  ${real?'':baselineCard(d2)}
  ${findings(rows)}
  ${controlProgress()}
@@ -426,6 +505,7 @@ function render(){
   $('[data-fold="'+fold+'"]').focus({preventScroll:true});
  });
  document.querySelectorAll('[data-figure]').forEach(b=>b.onclick=()=>{byId('diagram').src=b.querySelector('img').src;byId('diagram').alt=b.querySelector('img').alt;byId('figure').showModal();});
+ wireGuide();
  initRoll();
 }
 let delay;
