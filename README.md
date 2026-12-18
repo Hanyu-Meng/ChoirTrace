@@ -10,9 +10,12 @@
 |---|---|---|
 | Voice-labeled notes | 98 synthetic mixes | D2 leads the eight study arms at **57.93%** onset macro F1. [Dettato + Post-VA](experiments/dettato/) scored **68.56%** without repair and **65.90%** with repair. |
 | Four-part notation | 19 eligible works from those mixes | [CT-Score v1](experiments/ct_score/) reached **40.05%** macro F1 for part, pitch, bar and beat, or **33.45%** including written duration. |
+| Meter and tempo calibration | Same 19 works and frozen D2 notes | [CT-Score v2](experiments/ct_score_v2/) identified **9/19** meters versus **8/19** for v1. Strict F1 fell to **31.76%** and both missed all three 4/2 works. We retain v1 as the baseline. |
 | Real choir recordings | 40 YouChorale recordings | A1 leads the eight study arms at **6.49%**. D2 scored **4.54%**. |
 
 The [results page](https://hanyu-meng.github.io/ChoirTrace/#results) separates the matched study from exploratory baselines. Post-VA learned from real choirs. Training data and budgets differ. The notation baseline converts D2 events to MusicXML with rules. It exported all 98 scores but evaluated only works passing predeclared reference checks.
+
+The [v3 meter probe](experiments/ct_score_v3/) identified 68 of 130 training works in three-fold cross-validation, including 2 of 13 in 4/2. The [v4 joint objective](experiments/ct_score_v4/) has passed synthetic gradient checks. Joint training on recordings awaits verified timing supervision.
 
 ### A failure worth studying
 

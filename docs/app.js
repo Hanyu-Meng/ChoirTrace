@@ -291,7 +291,7 @@ function highlights(){
   <a class="more" href="#results" data-open-scores>${tr('转录与制谱结果','MIDI & score results')}${ic('arrow',16)}</a>
   ${voices?.dettato?.recordings===98&&voices?.score?.works===19?`<a class="summary-compare" href="#results" data-open-scores>
    <span>${tr('合成混音 · 98 条','Synthetic mixes · 98')} &nbsp; Dettato + Post-VA <b>${pctF1(voices.dettato.raw?.macroF1)}</b></span>
-   <span>${tr('制谱 · 19 首','Notation · 19')} &nbsp; D2 + CT-Score <b>${pctF1(voices.score.duration?.macroF1)}</b></span>
+   <span>${tr('制谱 · 19 首','Notation · 19')} &nbsp; D2 + CT-Score v1 <b>${pctF1(voices.score.duration?.macroF1)}</b></span>
   </a>`:''}
  </section>`;
 }
@@ -325,6 +325,58 @@ function metricGuide(example){
   ${exampleText}
   <p>${tr('每个声部各占 25%。例如，把女低音独唱的一个音记到女高音，会给女低音增加一次漏报，给女高音增加一次误报。Micro F1 先汇总各声部的计数，再算一次 F1。含止音一列还要求止音误差不超过 50 ms 和参考音长 20% 中的较大值。','Each voice has 25% weight. Labeling an alto note as soprano adds an alto miss and a soprano false positive. Micro F1 pools counts across voices before computing one F1. The offset column also requires the release to fall within 50 ms or 20% of the reference duration, whichever is larger.')}</p>
  </div>`;
+}
+
+function meterStudy(q,link){
+ const v=voices?.scoreV2;
+ if(v?.works!==q.works||v.exports!==q.exports||v.parsed!==q.parsed||
+    v.train!==151||v.draws!==2000||!Number.isFinite(v.barMAE)||v.barMAE<0||
+    !Array.isArray(v.strict42)||![v.position,v.duration,...v.strict42].every(validF1)||
+    v.strict42.length!==2||v.strict42[0]!==v.strict42[1]||v.duration>v.position||!Array.isArray(v.ci95)||v.ci95.length!==2||
+    !v.ci95.every(x=>Number.isFinite(x)&&Math.abs(x)<=1))return '';
+ const meters=['2/2','4/4','3/4','4/2'];
+ const pairs=meters.map(m=>v.byMeter?.[m]);
+ if(!pairs.every(r=>r&&[r.works,r.v1,r.v2].every(Number.isInteger)&&r.works>0&&
+     r.v1>=0&&r.v1<=r.works&&r.v2>=0&&r.v2<=r.works))return '';
+ const total=key=>pairs.reduce((sum,r)=>sum+r[key],0);
+ if(total('works')!==q.works||total('v1')!==q.meterCorrect||total('v2')!==v.meterCorrect)return '';
+ const delta=v.duration-q.duration.macroF1;
+ if(!(v.ci95[0]<=delta&&delta<=v.ci95[1]))return '';
+ const pp=x=>fmt(100*x,2).replace('-','−');
+ const ci='['+v.ci95.map(pp).join(', ')+']';
+ const overall=[
+  [tr('拍号正确 ↑','Correct meter ↑'),q.meterCorrect+'/'+q.works,v.meterCorrect+'/'+v.works],
+  [tr('小节数平均绝对误差 ↓','Bar count MAE ↓'),fmt(q.barMAE,2),fmt(v.barMAE,2)],
+  [tr('谱位 F1 ↑','Bar & beat F1 ↑'),pctF1(q.position.macroF1),pctF1(v.position)],
+  [tr('严格 F1 ↑','Strict F1 ↑'),pctF1(q.duration.macroF1),pctF1(v.duration)]
+ ];
+ const byMeter=pairs.map((r,i)=>[meters[i],r.v1+'/'+r.works,r.v2+'/'+r.works]);
+ const table=(title,rows)=>`<div class="scroll" tabindex="0" role="region" aria-label="${title}">
+  <table aria-label="${title}"><thead><tr><th scope="col">${title}</th><th scope="col">v1</th><th scope="col">v2</th></tr></thead>
+  <tbody>${rows.map(([label,a,b])=>`<tr><th scope="row">${label}</th><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<section class="card panel meter-study">
+  <div class="kicker">CT-Score v1 → v2 · ${tr('探索性验证','Exploratory validation')}</div>
+  <h2>${tr(`拍号多认对 1 首，严格 F1 下降 ${pp(-delta)} 个百分点`,`One more correct meter, ${pp(-delta)} points lower strict F1`)}</h2>
+  <p>${tr(`两版使用同一批 D2 · d201 / greedy 音符。v2 用 ${v.train} 首训练曲目的 MIDI 校准，比较 6 种拍号和 3 档速度（半速、原速、倍速）。两版均成功回读 ${v.parsed}/${v.exports} 份 MusicXML，只比较同样的 ${v.works} 部合格作品。`,`Both versions use identical D2 · d201 / greedy notes. V2 uses MIDI from ${v.train} training pieces to rank six meters at half, original and double tempo. Both versions read back ${v.parsed}/${v.exports} MusicXML files. We score the same ${v.works} eligible works.`)}</p>
+  <div class="meter-tables">${table(tr('制谱指标','Score metric'),overall)}${table(tr('分拍号命中数','Correct by meter'),byMeter)}</div>
+  <p>${tr('谱位 F1 要求声部、音高、小节和拍位一致。严格 F1 还要求时值一致。两项均取四声部平均。','Bar & beat F1 matches voice, pitch, bar and beat. Strict F1 also requires duration. Both average the four voice F1 scores.')}</p>
+  <div class="meter-reading">
+   <p><b>${tr('保留 v1 作为基线。','Keep v1 as the baseline.')}</b> ${tr(`v2 多认对 3 首 2/2，却少认对 2 首 4/4。3 首 4/2 仍全部认错，两版严格 F1 都只有 ${pctF1(v.strict42[0])}。一首 4/4 误选半速，把 21 小节写成了 11 小节。`,`V2 gained three correct 2/2 predictions and lost two in 4/4. Both versions missed all three 4/2 meters and scored ${pctF1(v.strict42[0])} strict F1 on that subset. A half-tempo error turned 21 bars into 11 in one 4/4 work.`)}</p>
+   <p>${tr(`严格 F1 差值（v2 − v1）为 ${pp(delta)} 个百分点。按作品配对重采样 ${n(v.draws)} 次，95% 区间为 ${ci} 个百分点。样本较少，区间包含零。`,`Strict F1 changed by ${pp(delta)} percentage points (v2 − v1). The 95% interval from ${n(v.draws)} paired bootstrap samples of whole works is ${ci} points. The sample is small and the interval includes zero.`)}</p>
+  </div>
+  ${meterPilot(voices.scoreV3Train)}
+  <div class="source-links">${link('ct_score','CT-Score v1')}${link('ct_score_v2','CT-Score v2')}${link('ct_score_v3','v3 · TCN')}${link('ct_score_v4',tr('v4 · 联合损失','v4 · Joint loss'))}</div>
+ </section>`;
+}
+
+function meterPilot(s){
+ if(!s||s.works!==130||s.meters?.[5]!=='4/2'||s.confusion?.length!==6||
+    !s.confusion.every(row=>Array.isArray(row)&&row.length===6&&row.every(n=>Number.isInteger(n)&&n>=0))||
+    ![s.hits,s.majority].every(n=>Number.isInteger(n)&&n>=0&&n<=s.works))return '';
+ const count=s.confusion[5].reduce((a,b)=>a+b,0);
+ return `<h3>${tr('v3 · 训练集内三折拍号实验','v3 · Three-fold meter probe on training works')}</h3>
+  <p>${tr(`冻结 MERT-v2，用混音特征预测拍号。共答对 ${s.hits}/${s.works}（${pctF1(s.hits/s.works)}），始终猜 4/4 会对 ${s.majority} 首。4/2 仅对 ${s.confusion[5][5]}/${count}。训练标注用于选段。这里只测拍号，不能与上面 19 首的制谱结果直接比较。`,`A meter classifier on frozen MERT-v2 mix features got ${s.hits}/${s.works} correct (${pctF1(s.hits/s.works)}). Always guessing 4/4 got ${s.majority}. Only ${s.confusion[5][5]}/${count} works in 4/2 were identified. Training labels guided cropping. This probe uses a separate cohort and evaluates meter alone.`)}</p>
+  <p><b>${tr('v4 · 联合损失原型','v4 · Joint loss prototype')}</b> · ${tr('已通过 5 项模拟测试。需先核验演唱时间与谱位的对应关系，尚未用曲目做联合训练。','Five synthetic checks passed. Joint training on recordings awaits verified links between audio time and written beats.')}</p>`;
 }
 
 function reviewedResults(d2){
@@ -363,16 +415,17 @@ function reviewedResults(d2){
   <section class="card panel compare-score">
    <div class="kicker">Audio → Score <span>· ${q.works} ${tr('首合成作品','synthetic works')}</span></div>
    <h2>${tr('写到哪一拍，记多长？','Where does the note go, and for how long?')}</h2>
-   <p>${tr('同一批作品，D2 先转 MIDI，再按规则写成四声部谱。下列均为四声部 Macro F1。','D2 transcribes MIDI, then rules produce four-part scores. All four macro F1 scores use the same subset.')}</p>
+   <p>${tr('D2 转录 MIDI，CT-Score v1 按规则写成四声部谱。下列均为同一批作品的四声部 Macro F1。','D2 transcribes MIDI and CT-Score v1 writes the parts. The four macro F1 scores use the same subset.')}</p>
    ${bars(s)}
-   <p class="takeaway">${tr(`拍号只认对 ${q.meterCorrect} / ${q.works} 首。当前规则只选 3/4 或 4/4，容易把 4/2 的一个小节拆成两个。`,`Only ${q.meterCorrect} of ${q.works} meters were correct. Choosing only 3/4 or 4/4 can split a 4/2 bar in two.`)}</p>
+   <p class="takeaway">${tr(`v1 拍号只认对 ${q.meterCorrect} / ${q.works} 首。v1 只选 3/4 或 4/4，容易把 4/2 的一个小节拆成两个。`,`V1 got only ${q.meterCorrect} of ${q.works} meters right. Choosing only 3/4 or 4/4 can split a 4/2 bar in two.`)}</p>
    <details><summary>${tr('各声部成绩与选曲规则','Voice scores & selection')}</summary>
     ${parts(s,tr('D2 同一批作品','Matched D2 subset'),tr('指标','Metric'))}
     <p>${tr(`成功导出并回读 ${q.parsed} 份 MusicXML。77 份参考谱超出首版结构范围，2 份与分轨 MIDI 不够一致。只给其余 19 份打分，因此这里的 MIDI 成绩与全部 98 条混音的成绩不同。`,`All ${q.parsed} MusicXML exports parsed. We excluded 77 structurally complex references and 2 with low stem-MIDI agreement. The MIDI result here covers the same 19 works, unlike the full 98-mix table.`)}</p>
     <p>${tr('MIDI 比演唱时间。制谱要求声部、音高、小节和拍位一致，最后一行还要写对时值。CT-Score v1 是规则基线，使用项目自定义指标。','MIDI measures performed time. Score F1 requires matching voice, pitch, bar and beat. The last row also requires notated duration. CT-Score v1 uses rule-based quantization and project-specific metrics.')}</p>
     <div class="source-links">${link('ct_score','CT-Score v1')}</div>
    </details>
-  </section></div>`;
+  </section></div>
+  ${meterStudy(q,link)}`;
 }
 
 function pairTiming(){
@@ -561,7 +614,7 @@ function methods(){
  <section class="card panel text"><h2>${tr('训练谱质检','Score quality checks')}</h2>
  <p>${tr('792 份训练谱均与历史校验值一致。637 份可用清单直接核实，另 155 份由旧版构建记录核实。文件一致只说明版本可靠。首版制谱要求四声部结构明确，并与分轨 MIDI 对齐，共 151 份通过。其余作品保留。','All 792 training scores match recorded file digests, 637 through current manifests and 155 through earlier build records. Version checks alone do not verify musical alignment. The first score screen accepted 151 clear SATB scores with matching stem MIDI. The others are retained.')}</p>
  <p>${tr('外部数据筛查 · ChoralSynth 的 20 首中有 5 首为标准 SATB，1 首与训练作品重合。其余 4 首待复核，尚未评分。','ChoralSynth screening · Of 20 pieces, five have standard SATB parts. One matches training material. Four await review. No scores have been computed on this collection.')}</p>
- <a class="more" href="${dir}experiments/ct_score/">CT-Score v1 ${ic('out',14)}</a></section>
+ <div class="source-links"><a class="more" href="${dir}experiments/ct_score/">CT-Score v1 ${ic('out',14)}</a><a class="more" href="${dir}experiments/ct_score_v2/">CT-Score v2 ${ic('out',14)}</a></div></section>
  <div class="figures">${figures.map(([file,title])=>`<button class="card" data-figure="${file}"><div class="between"><h3>${title}</h3>${ic('zoom',18)}</div><img src="./figures/${file}.svg" alt="${title}"></button>`).join('')}</div>`;
 }
 function render(){

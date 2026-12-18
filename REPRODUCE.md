@@ -135,7 +135,12 @@ export CUDA_VISIBLE_DEVICES=''
 python -I -B experiments/legacy/test_legacy.py
 python -I -B experiments/dettato/test_det_eval.py
 python -I -B experiments/ct_score/run_tests.py
+python -I -B experiments/ct_score_v2/run_tests.py
+python -I -B -m unittest discover -s experiments/ct_score_v3
+python -I -B -m unittest discover -s experiments/ct_score_v4
 python -I -B experiments/e1_duo/test_e1.py
 ```
+
+[CT-Score v2](experiments/ct_score_v2/) adds scikit-learn for the training-only calibration. It compares the same D2 note events with v1. [V3](experiments/ct_score_v3/) evaluates a separate train-only meter probe. [V4](experiments/ct_score_v4/) checks loss masking on synthetic tensors. Only v1 and v2 have notation validation results.
 
 For an authorized replication, verify the [D2 greedy validation output](d2/evaluate.py) first. [CT-Score](experiments/ct_score/) consumes those predictions. [Dettato](experiments/dettato/) also requires the [PagCT + Post-VA](experiments/legacy/) validation records for paired comparison. The [paired timing study](experiments/e1_duo/) uses training clips only. Public runners use explicit local paths and reference digests in place of deployment-specific bindings. Keep the archive, work labels, per-recording outputs and checkpoints private.

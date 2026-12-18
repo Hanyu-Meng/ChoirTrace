@@ -409,3 +409,23 @@ footer b{color:#344157}
 .summary-compare b{color:var(--purple);margin-left:5px}
 .summary-compare span+span b{color:var(--mint)}
 @media(max-width:780px){.summary-compare{font-size:12px;gap:6px}.summary-compare span{width:100%}.summary-compare b{float:right}}
+
+/* Matched CT-Score versions, synthetic validation only */
+.meter-study .kicker{color:var(--mint)}
+.meter-study h2{font-size:21px;margin:4px 0 7px}
+.meter-study p{font-size:13px}
+.meter-study p b{color:var(--ink)}
+.meter-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:16px 0 10px}
+.meter-tables thead th{background:#f5f7fb;color:#515e74}
+.meter-tables tbody th{white-space:normal;font-weight:500}
+.meter-tables td{width:22%;font-weight:600}
+.meter-tables tbody tr:last-child td{color:var(--mint)}
+.meter-reading{background:#ecf8f5;border-radius:10px;padding:12px 15px;margin:13px 0}
+.meter-reading p,.meter-reading p b{color:#18685b}
+.meter-reading p+p{margin-top:5px}
+@media(max-width:780px){
+ .meter-tables{grid-template-columns:1fr;gap:14px}
+ .meter-study h2{font-size:18px}
+ .meter-study p,.meter-tables td,.meter-tables th{font-size:12px}
+ .meter-tables td,.meter-tables th{padding:8px 4px}
+}

@@ -5,6 +5,9 @@
 | How well do historical transcribers assign SATB notes? | [PagCT, Post-VA and PawCT](legacy/) |
 | Does repairing notes improve voice assignment? | [Dettato comparison](dettato/) |
 | Can predicted notes recover bar, beat and written duration? | [CT-Score v1](ct_score/) |
+| Do more meter and tempo choices improve bar placement? | [CT-Score v2 paired comparison](ct_score_v2/) |
+| Can the mix predict the meter? | [CT-Score v3 training-only probe](ct_score_v3/) |
+| How do we mask unreliable alignment targets? | [CT-Score v4 joint loss prototype](ct_score_v4/) |
 | Do concurrent controls finish faster? | [E1 timing, diagnostics and supervision](e1_duo/) |
 
 See the [validation results](https://hanyu-meng.github.io/ChoirTrace/#results) for aggregate scores. The archived examples below precede fine-tuning.

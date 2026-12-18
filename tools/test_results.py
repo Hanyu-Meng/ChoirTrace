@@ -60,6 +60,29 @@ class TestReviewedResults(unittest.TestCase):
             self.assertLessEqual(score["duration"][voice], score["position"][voice])
             self.assertLessEqual(score["release"][voice], score["midi"][voice])
 
+    def test_notation_pair(self):
+        v1 = self.voices["score"]
+        v2 = self.voices["scoreV2"]
+        for field in ("works", "exports", "parsed"):
+            self.assertEqual(v1[field], v2[field])
+        for field, expected in (("works", 19), ("v1", 8), ("v2", 9)):
+            self.assertEqual(sum(r[field] for r in v2["byMeter"].values()), expected)
+        self.assertEqual(v2["byMeter"]["4/2"], dict(works=3, v1=0, v2=0))
+        self.assertAlmostEqual(self.mean(v2["perVoice"]), v2["duration"])
+        delta = v2["duration"] - v1["duration"]["macroF1"]
+        self.assertTrue(v2["ci95"][0] <= delta <= v2["ci95"][1])
+        self.assertLess(delta, 0)
+        self.assertAlmostEqual(v2["barMAE"], 141 / 19)
+
+    def test_meter_training_probe(self):
+        s = self.voices["scoreV3Train"]
+        cm = s["confusion"]
+        self.assertEqual(s["meters"], ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2"])
+        self.assertEqual(sum(map(sum, cm)), s["works"])
+        self.assertEqual(max(map(sum, cm)), s["majority"])
+        self.assertEqual(sum(row[i] for i, row in enumerate(cm)), s["hits"])
+        self.assertAlmostEqual(statistics.mean(row[i] / sum(row) for i, row in enumerate(cm)), s["balancedRecall"])
+
     def test_pair_timing_scope(self):
         t = self.voices["timing"]
         self.assertEqual(t["steps"], 20)
