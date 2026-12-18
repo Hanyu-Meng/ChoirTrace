@@ -4,6 +4,16 @@
 
 [**Open the research dashboard ↗**](https://hanyu-meng.github.io/ChoirTrace/) · [中文说明](README.zh-CN.md) · [Experiment archive](experiments/) · [Reproduction guide](REPRODUCE.md)
 
+## Validation at a glance
+
+| Task | Evaluation set | Result |
+|---|---|---|
+| Voice-labeled notes | 98 synthetic mixes | D2 leads the eight study arms at **57.93%** onset macro F1. [Dettato + Post-VA](experiments/dettato/) scored **68.56%** without repair and **65.90%** with repair. |
+| Four-part notation | 19 eligible works from those mixes | [CT-Score v1](experiments/ct_score/) reached **40.05%** macro F1 for part, pitch, bar and beat, or **33.45%** including written duration. |
+| Real choir recordings | 40 YouChorale recordings | A1 leads the eight study arms at **6.49%**. D2 scored **4.54%**. |
+
+The [results page](https://hanyu-meng.github.io/ChoirTrace/#results) separates the matched study from exploratory baselines. Post-VA learned from real choirs. Training data and budgets differ. The notation baseline converts D2 events to MusicXML with rules. It exported all 98 scores but evaluated only works passing predeclared reference checks.
+
 ### A failure worth studying
 
 In a 30-second synthetic check, the model found all four pitches of the opening chord within 30 ms. It assigned **all four to alto A2**.
@@ -62,7 +72,7 @@ Open [localhost:8000](http://127.0.0.1:8000/). See [REPRODUCE.md](REPRODUCE.md) 
 
 ## Study design
 
-- **Synthetic collection** — 1,000 source IDs. The provisional target is 800 training, 100 validation and 100 test. Work grouping, duplicate-score checks and external repertoire exclusions determine final counts.
+- **Synthetic collection** — 1,000 source IDs, grouped by work. The final split has 792 training, 101 validation, 100 held-out and 7 excluded. Three validation recordings failed label checks, leaving 98 recordings of 97 works.
 - **Real-recording validation** — the [YouChorale protocol](protocols/) uses 40 recordings of 24 works after internal selection. The other 39 recordings are reserved. Internal held-out testing requires a frozen decision.
 - **Scoring** — collapse 12 named parts into S/A/T/B families. Match pitch and family within 50 ms of onset. Report macro onset F1, offset-aware F1, activity F1, voice-agnostic F1, real-time factor and peak memory. For common unambiguous detections compare voice confusions and coverage. For unisons compare the set of active families.
 
@@ -74,6 +84,8 @@ Open [localhost:8000](http://127.0.0.1:8000/). See [REPRODUCE.md](REPRODUCE.md) 
 | Parallel models | [model.py](model.py), [Conformer](variants/conformer/), [train.py](train.py), [evaluate.py](evaluate.py) |
 | Autoregressive models | [backbone](d2/backbone.py), [conditioning](d2/bridge.py), [model](d2/model.py), [training](d2/train.py), [decoder](d2/inference.py) |
 | Metrics and comparisons | [metrics.py](metrics.py), [attribution](d2/attribution.py), [paired bootstrap](uncertainty.py), [final lock](d2/final.py) |
+| Note and notation baselines | [PagCT / PawCT + shared voice assignment](experiments/legacy/), [Dettato](experiments/dettato/), [MusicXML and CT-Score](experiments/ct_score/) |
+| Paired control timing | [E1 supervisor and diagnostics](experiments/e1_duo/) |
 | Evidence and visualization | [replay](experiments/replay.py), [aggregate exporter](tools/export_runs.py), [dashboard](docs/) |
 
 ## Models and related work

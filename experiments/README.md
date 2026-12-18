@@ -1,4 +1,15 @@
-# Synthetic diagnostics before fine-tuning
+# ChoirTrace experiments
+
+| Question | Code and checks |
+|---|---|
+| How well do historical transcribers assign SATB notes? | [PagCT, Post-VA and PawCT](legacy/) |
+| Does repairing notes improve voice assignment? | [Dettato comparison](dettato/) |
+| Can predicted notes recover bar, beat and written duration? | [CT-Score v1](ct_score/) |
+| Do concurrent controls finish faster? | [E1 timing, diagnostics and supervision](e1_duo/) |
+
+See the [validation results](https://hanyu-meng.github.io/ChoirTrace/#results) for aggregate scores. The archived examples below precede fine-tuning.
+
+## Synthetic diagnostics before fine-tuning
 
 **The unadapted D2 model emitted 1,061 notes for 60 input notes.** All six windows ended normally. This failure shows why a valid event stream alone cannot establish transcription quality.
 
@@ -32,7 +43,7 @@ The first chord contained MIDI pitches 48, 57, 60 and 67 in B1, T1, A1 and S1 re
 
 The [parallel decoder summary](parallel.json) records four forward and backward checks. A1/A2 use a TCN and B1/B2 use a local Conformer. In each pair the second model includes the stem prediction objective. All produced an onset tensor of shape `[1, 3000, 12, 88]`. Timings exclude feature extraction and event decoding.
 
-The planned C1/C2 comparison tests whether aligned stem supervision improves voice attribution with MuScriptor. D1/D2 repeat the comparison with a MERT mixture adapter. Planned controls substitute the mixture, shift the stem in time, hide the voice ID or remove masking. These trained comparisons remain open.
+The C1/C2 comparison tests whether aligned stem supervision improves voice attribution with MuScriptor. D1/D2 repeat the comparison with a MERT mixture adapter. Follow-up controls substitute the mixture, shift the stem in time, hide the voice ID or remove masking.
 
 The original offline suite passed 129 tests. Run the current suite with `python3 -B -m unittest discover -q` in the project environment. Some tests use small simulated update steps, independently of these diagnostics.
 

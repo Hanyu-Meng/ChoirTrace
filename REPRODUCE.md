@@ -124,4 +124,18 @@ python3 -B tools/export_runs.py --runs runs --output -
 
 [progress.json](docs/progress.json) contains the UTC snapshot time, acknowledged and total bytes, pack status, split counts, eligible-song count and this run array. Unknown counts stay null. Approximate totals use the uncompressed input size until the ZIP is finalized. Verification is a separate step. A running status reflects the most recent persisted log, not a process-health signal.
 
-The supervised publisher checks for changes about every 30 minutes while active. It may advance only the aggregate JSON. No browser has direct access to the training machine. The site fetches the published snapshot on load and periodically when visible. To use a different deployment, replace the aggregate source with a private exporter using the same schema. Publish the `docs/` folder as a static site.
+The supervised publisher checks for changes hourly while active. It updates only the training snapshot. [voices.json](docs/voices.json) holds separately reviewed, aggregate validation and pilot results. No browser has direct access to the training machine. The site fetches the published data on load and periodically when visible. To use a different deployment, replace the aggregate source with a private exporter using the same schema. Publish the `docs/` folder as a static site.
+
+## 6. Additional experiments
+
+Run the following checks from the repository root with the base dependencies. They use synthetic fixtures and require no access to the training machine.
+
+```bash
+export CUDA_VISIBLE_DEVICES=''
+python -I -B experiments/legacy/test_legacy.py
+python -I -B experiments/dettato/test_det_eval.py
+python -I -B experiments/ct_score/run_tests.py
+python -I -B experiments/e1_duo/test_e1.py
+```
+
+For an authorized replication, verify the [D2 greedy validation output](d2/evaluate.py) first. [CT-Score](experiments/ct_score/) consumes those predictions. [Dettato](experiments/dettato/) also requires the [PagCT + Post-VA](experiments/legacy/) validation records for paired comparison. The [paired timing study](experiments/e1_duo/) uses training clips only. Public runners use explicit local paths and reference digests in place of deployment-specific bindings. Keep the archive, work labels, per-recording outputs and checkpoints private.

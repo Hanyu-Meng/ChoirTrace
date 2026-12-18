@@ -1,0 +1,49 @@
+{
+  "training_iteration_index": 299999,
+  "postprocessing_scope": "same thresholds for all four SATB parts",
+  "public_code_overrides": {
+    "model": {
+      "arch": "pawct",
+      "mode": "frame_onset_offset"
+    },
+    "dataset": {
+      "train_set": "youchorale",
+      "test_set": "youchorale"
+    },
+    "feature": {
+      "audio_feature": "logmel",
+      "sample_rate": 16000,
+      "segment_seconds": 10.0,
+      "fft_size": 2048,
+      "frames_per_second": 100,
+      "classes_num": 88,
+      "begin_note": 21
+    },
+    "post": {
+      "post_processor_type": "regression",
+      "frame_threshold": 0.05,
+      "onset_threshold": 0.01,
+      "offset_threshold": 0.01
+    },
+    "choral": {
+      "enable": true,
+      "voice_names": [
+        "S",
+        "A",
+        "T",
+        "B"
+      ],
+      "use_presence_head": true,
+      "use_per_voice_thresholds": false,
+      "apply_presence_gate": true,
+      "target_assignment": "part_name"
+    },
+    "exp": {
+      "batch_size": 1,
+      "cuda": false,
+      "allow_legacy_checkpoint_model_identity": true,
+      "allow_legacy_canonical_union_semantics": true,
+      "allow_unknown_checkpoint_target_assignment": true
+    }
+  }
+}

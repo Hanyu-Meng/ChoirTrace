@@ -1,0 +1,38 @@
+{
+  "training_iteration_index": 299999,
+  "postprocessing_scope": "merged track",
+  "public_code_overrides": {
+    "model": {
+      "arch": "pagct",
+      "mode": "frame_onset_offset"
+    },
+    "dataset": {
+      "train_set": "youchorale",
+      "test_set": "youchorale"
+    },
+    "feature": {
+      "audio_feature": "logmel",
+      "sample_rate": 16000,
+      "segment_seconds": 10.0,
+      "fft_size": 2048,
+      "frames_per_second": 100,
+      "classes_num": 88,
+      "begin_note": 21
+    },
+    "post": {
+      "post_processor_type": "regression",
+      "frame_threshold": 0.07,
+      "onset_threshold": 0.03,
+      "offset_threshold": 0.003
+    },
+    "choral": {
+      "enable": false
+    },
+    "exp": {
+      "batch_size": 1,
+      "cuda": false,
+      "allow_legacy_checkpoint_model_identity": true,
+      "allow_legacy_canonical_union_semantics": true
+    }
+  }
+}
