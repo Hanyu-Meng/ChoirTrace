@@ -325,7 +325,7 @@ function baselineCard(d2){
   if(!Array.isArray(ci)||ci.length!==2||!ci.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)||ci[1]<ci[0])return '';
   return `<span><b>D2 − ${name}</b> ${pp(d.macroF1-r.macroF1)} &nbsp; [${ci.map(pp).join(', ')}]</span>`;
  };
- const comparisons=interval('PagCT + Post-VA',post)+interval('PawCT',paw);
+ const comparisons=interval('(PagCT + Post-VA)',post)+interval('PawCT',paw);
  const pending=tr('待评','Pending');
  const single=base?.pagct?.agnosticF1;
  return `<section class="card panel reports baseline">
@@ -338,6 +338,7 @@ function baselineCard(d2){
    <tbody>${rows.map(([k,title])=>`<tr><th scope="row">${title}</th>${[post,paw,d].map(r=>`<td>${r?pctF1(r[k]):k==='macroF1'?pending:'—'}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div>
   ${comparisons?`<div class="legacy-ci">${comparisons}</div><p>${tr('上方为起音 Macro F1 差值和 95% 区间，单位为百分点。按 97 部作品配对重采样 2,000 次。','Onset macro F1 differences and 95% intervals in percentage points, based on 2,000 paired bootstrap draws over 97 works.')}</p>`:''}
+  ${paw?`<p class="plain-score"><b>${tr('PawCT 多报明显','PawCT overpredicts notes')}</b> · ${tr('98 条录音中有 96 条的预测数超过参考。共预测 88,258 个音符，参考为 44,874 个。按声部正确匹配 6,877 个，精确率 7.79%，召回率 15.33%。女低音预测 31,918 个，参考 9,506 个。即使忽略声部，起音 F1 仍低，值得先检查起音和音高。','PawCT predicted more notes than the reference on 96 of 98 recordings. Of 88,258 predictions against 44,874 references, 6,877 matched the correct part, pitch and onset. Precision was 7.79% and recall 15.33%. Alto alone had 31,918 predictions against 9,506 references. Low voice-agnostic F1 also warrants checking pitch and onset detection.')}</p>`:''}
   <p>${tr('均采用第 299,999 步权重，未微调。帧、起音、止音阈值依次为 PagCT 0.07 / 0.03 / 0.003，PawCT 0.05 / 0.01 / 0.01。旧模型使用过 YouChorale 训练，训练数据和预算与首轮不同，尚无法完全排除作品重叠。忽略声部一行使用起音 Micro F1，保留跨声部的同音同起参考。','Both use step 299,999 without fine-tuning. Frame / onset / offset thresholds are 0.07 / 0.03 / 0.003 for PagCT and 0.05 / 0.01 / 0.01 for PawCT. They trained on YouChorale under different budgets from the study arms. Repertoire overlap cannot be ruled out. Voice-agnostic onset micro F1 retains simultaneous unison references across parts.')}</p>
  </section>`;
 }
