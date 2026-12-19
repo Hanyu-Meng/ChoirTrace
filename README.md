@@ -17,6 +17,10 @@ The [results page](https://hanyu-meng.github.io/ChoirTrace/#results) separates t
 
 The [v3 meter probe](experiments/ct_score_v3/) identified 68 of 130 training works in three-fold cross-validation, including 2 of 13 in 4/2. The [v4 joint objective](experiments/ct_score_v4/) has passed synthetic gradient checks. Joint training on recordings awaits verified timing supervision.
 
+### [How much training data can support notation?](https://hanyu-meng.github.io/ChoirTrace/#recovery)
+
+Of 792 training recordings, **689** have verified notes and bar positions throughout the score. The other **103** retain partial labels. Audio checks identified 591 whole recordings and 38 with usable passages for further alignment. The [interactive diagram](https://hanyu-meng.github.io/ChoirTrace/#recovery) also shows why correcting the meter in MIDI copies for 11 works changes the bar lines while preserving the sound. These data checks leave the published validation results unchanged.
+
 ### A failure worth studying
 
 In a 30-second synthetic check, the model found all four pitches of the opening chord within 30 ms. It assigned **all four to alto A2**.

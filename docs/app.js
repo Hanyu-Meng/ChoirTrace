@@ -23,6 +23,13 @@ const ic=(k,s=17)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="
 const escapeText=x=>String(x??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 let en=localStorage.getItem('choirtrace-lang')==='en';
 const tr=(zh,eng)=>en?eng:zh;
+// Keep the existing results available even if an optional asset has not reached the CDN.
+const review = typeof recoveryUI === 'undefined' ? {
+ heading:()=>`<div class="heading"><h1>${tr('制谱数据','Score data')}</h1><button id="refresh">${tr('重新载入','Reload')}</button></div>`,
+ page:()=>`<section class="card panel"><p>${tr('图表暂时未加载。请重新载入，或先阅读数据摘要。','Diagrams are unavailable. Reload or read the summary.')}</p>
+  <a class="more" href="${git}/blob/main/${en?'README.md':'README.zh-CN.md'}">${tr('查看摘要','Read summary')} ${ic('out')}</a></section>`,
+ link:()=>'',reset:()=>{},bind:()=>{byId('refresh').onclick=()=>location.reload();}
+} : recoveryUI;
 const n=x=>Number(x).toLocaleString('en-US');
 const fmt=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'—';
 const gb=b=>(b/1e9).toFixed(2);
@@ -36,7 +43,7 @@ const runState=s=>({running:tr('训练中','Running'),done:tr('已完成','Compl
 const foldLabels=()=>({val:tr('合成验证','Synthetic validation'),you:'YouChorale',test:tr('内部测试','Internal test')});
 const badge=(s,txt)=>`<span class="badge ${s}"><i></i>${txt}</span>`;
 const intro=()=> {
- if(page==='recovery')return recoveryUI.heading(voices?.recovery);
+ if(page==='recovery')return review.heading(voices?.recovery);
  const heading={overview:tr('研究概览','Research overview'),experiments:tr('实验追踪','Experiment tracker'),results:tr('结果与分析','Results & analysis'),method:tr('研究方法','Research method')}[page];
  const sub={overview:tr('从合唱混音中识别每个音符的声部、音高与起止时间。','Tracing each note in a choral mix to its voice, pitch, onset and release.'),
   experiments:tr('四条模型路径，八组配对实验。展开查看每次运行的参数和损失曲线。','Four model families and eight study arms. Open a row for runs, seeds and loss curves.'),
@@ -125,7 +132,7 @@ function position(t){
  byId('cursor').style.opacity=(master||t>start)?'1':'0';byId('cursor').style.left=(bounds.l+(bounds.r-bounds.l)*Math.max(0,(t-start)/span))+'px';
 }
 function stopAudio(reset=false){
- recoveryUI.reset();
+ review.reset();
  if(ac&&master){master.gain.setTargetAtTime(0,ac.currentTime,.008);for(const osc of master.nodes)osc.stop(ac.currentTime+.04);master=null;}
  cancelAnimationFrame(raf);
  if(byId('play'))byId('play').innerHTML=ic('play',14)+tr('试听参考','Play reference');
@@ -367,7 +374,7 @@ function meterStudy(q,link){
    <p>${tr(`严格 F1 差值（v2 − v1）为 ${pp(delta)} 个百分点。按作品配对重采样 ${n(v.draws)} 次，95% 区间为 ${ci} 个百分点。样本较少，区间包含零。`,`Strict F1 changed by ${pp(delta)} percentage points (v2 − v1). The 95% interval from ${n(v.draws)} paired bootstrap samples of whole works is ${ci} points. The sample is small and the interval includes zero.`)}</p>
   </div>
   ${meterPilot(voices.scoreV3Train)}
-  ${recoveryUI.link(voices.recovery)}
+  ${review.link(voices.recovery)}
   <div class="source-links">${link('ct_score','CT-Score v1')}${link('ct_score_v2','CT-Score v2')}${link('ct_score_v3','v3 · TCN')}${link('ct_score_v4',tr('v4 · 联合损失','v4 · Joint loss'))}</div>
  </section>`;
 }
@@ -615,7 +622,7 @@ function methods(){
  <h3>${tr('作品隔离与真实录音','Work-level splits and real recordings')}</h3><p>${split?tr(`最终划分为训练 ${split.train}、验证 ${split.val}、测试 ${split.test}、排除 ${split.excluded}。`,`Final split: ${split.train} train, ${split.val} validation, ${split.test} test and ${split.excluded} excluded.`):tr('1,000 个合成曲目编号暂按 800 / 100 / 100 规划。最终按作品、来源和乐谱去重，排除与外部作品疑似重合的组。','The provisional split is 800 / 100 / 100 out of 1,000 source IDs. The final split groups works, sources and matching scores, then excludes suspected external overlap.')}${tr('只用合成验证集选模型。YouChorale 的 40 条录音仅用于外部验证，另 39 条封存。',' Select models on synthetic validation. Use 40 YouChorale recordings for external validation and keep the other 39 sealed.')}</p>
  <a class="more" href="${dir}protocols">${tr('查看评测协议','Evaluation protocol')}${ic('out',14)}</a></section>
  <section class="card panel text"><h2>${tr('训练谱质检','Score quality checks')}</h2>
- ${recoveryUI.link(voices?.recovery)}
+ ${review.link(voices?.recovery)}
  <p>${tr('792 份训练谱均与历史校验值一致。637 份可用清单直接核实，另 155 份由旧版构建记录核实。文件一致只说明版本可靠。首版制谱要求四声部结构明确，并与分轨 MIDI 对齐，共 151 份通过。其余作品保留。','All 792 training scores match recorded file digests, 637 through current manifests and 155 through earlier build records. Version checks alone do not verify musical alignment. The first score screen accepted 151 clear SATB scores with matching stem MIDI. The others are retained.')}</p>
  <p>${tr('外部数据筛查 · ChoralSynth 的 20 首中有 5 首为标准 SATB，1 首与训练作品重合。其余 4 首待复核，尚未评分。','ChoralSynth screening · Of 20 pieces, five have standard SATB parts. One matches training material. Four await review. No scores have been computed on this collection.')}</p>
  <div class="source-links"><a class="more" href="${dir}experiments/ct_score/">CT-Score v1 ${ic('out',14)}</a><a class="more" href="${dir}experiments/ct_score_v2/">CT-Score v2 ${ic('out',14)}</a></div></section>
@@ -628,10 +635,10 @@ function render(){
  byId('nav').innerHTML=Object.entries(navNames()).map(([k,v])=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${v}</a>`).join('');
  byId('lang').textContent=en?'中文':'EN';
  byId('main').innerHTML=intro()+({
-  overview:()=>highlights()+recoveryUI.link(voices?.recovery)+summary()+piano()+timeline()+table(),
+  overview:()=>highlights()+review.link(voices?.recovery)+summary()+piano()+timeline()+table(),
   experiments:()=>timeline()+controlProgress()+table()+scores(),
   results:()=>scores()+(fold==='test'?'':piano()+analysis()),
-  recovery:()=>recoveryUI.page(voices?.recovery),
+  recovery:()=>review.page(voices?.recovery),
   method:()=>methods()
  })[page]();
  byId('foot').innerHTML=`<div><b>ChoirTrace</b><span>·</span>${tr('每小时检查，有变化时更新','Checked hourly, published on change')}</div><div><a href="./progress.json" download>${ic('download',14)}${tr('进度数据','Snapshot')}</a><a href="${dir}experiments">${tr('实验档案','Evidence')}${ic('out',13)}</a></div>`;
@@ -644,7 +651,7 @@ function render(){
  });
  document.querySelectorAll('[data-figure]').forEach(b=>b.onclick=()=>{byId('diagram').src=b.querySelector('img').src;byId('diagram').alt=b.querySelector('img').alt;byId('figure').showModal();});
  wireGuide();
- if(page==='recovery')recoveryUI.bind(voices?.recovery);
+ if(page==='recovery')review.bind(voices?.recovery);
  initRoll();
 }
 let delay;
