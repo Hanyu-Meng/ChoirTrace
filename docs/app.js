@@ -253,6 +253,7 @@ function adaptationPanel(){
   <p>${tr('两组使用相同的 732 条训练录音和 TCN + FiLM 解码器。A1 冻结编码器，E4 同时更新 MERT-v2 第 17、18 层和解码器。','Both use the same 732 training recordings and TCN + FiLM decoder. A1 freezes the encoder. E4 updates MERT-v2 blocks 17 and 18 alongside the decoder.')}</p>
   <div class="scroll"><table><thead><tr>${[tr('合成验证','Synthetic validation'),tr('A1 冻结','A1 frozen'),tr('E4 微调','E4 tuned'),tr('变化','Change')].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead>
    <tbody>${row(tr('起音宏 F1','Onset macro F1'),'macroF1')}${row(tr('含止音宏 F1','With offset'),'offsetF1')}</tbody></table></div>
+  ${b&&fit.id==='A1-f68b45bb2f58'?`<p><strong>${tr('97 部作品中，71 部起音宏 F1 上升，26 部下降。','Onset macro F1 rose for 71 of 97 works and fell for 26.')}</strong> ${tr('男低音提升最大（+0.89 个百分点）。整体起音变化的 95% 作品配对区间为 [+0.10, +0.62] 个百分点。结果仅覆盖一个训练种子。','Bass improved most (+0.89 pp). The 95% work-paired interval for the overall onset change is [+0.10, +0.62] pp for this single seed.')}</p>`:''}
   <p>${tr('固定 strict 阈值，按声部评分，使用 98 条合成验证录音。','Fixed strict thresholds, scored by voice on 98 synthetic validation recordings.')} ${b?'':tr('横线表示还没有通过核验的分数。','A dash means the verified score is pending.')}</p>
  </section>`;
 }
@@ -521,9 +522,9 @@ function findings(rows){
    ${real?tr('在这次真实录音验证中，加入分轨 JEPA 后得分下降。','Stem JEPA reduced the score on this set of real recordings.'):tr('区间包含零，尚无法确认分轨 JEPA 能稳定提高得分。','The interval includes zero. A consistent benefit from stem JEPA remains uncertain.')}
    ${tr('区间仅反映作品差异。','This interval captures variation across works only.')}</p>
   </article>
-  <article class="card panel"><div class="kicker">${tr('时长诊断','Duration check')} · D2</div>
-   <h3>${tr('恰好五秒的预测音符','Notes lasting exactly five seconds')}</h3>
-   <p>${tr('合成验证中有 8 / 45,089 个原始预测恰好五秒（0.018%），YouChorale 中有 8,486 / 39,286 个（21.60%）。五秒也是解码窗长，跨窗延音处理值得复查。','Exactly five seconds accounted for 8 of 45,089 raw predictions on synthetic validation (0.018%) and 8,486 of 39,286 on YouChorale (21.60%). This matches the decoding window length and warrants checking how ties cross windows.')}</p>
+  <article class="card panel"><div class="kicker">${tr('真实合唱的难点','Transfer to live choirs')} · D2</div>
+   <h3>${tr('不看声部，音符也很难对上','Even ignoring voice, few notes match')}</h3>
+   <p>${tr('忽略声部，只按音高和起音匹配，D2 的 Micro F1 从合成集的 80.15% 降到真实录音的 6.88%。只改声部分配无法补回全部损失，需要排查时间对齐、音高检出和跨窗解码。','Matching pitch and onset without checking voice, D2 micro F1 falls from 80.15% on synthetic audio to 6.88% on real choirs. Voice assignment alone cannot explain the gap. Check timing alignment, pitch detection and window transitions.')}</p>
   </article>
  </div>`;
 }
@@ -632,6 +633,7 @@ function scores(){
  ${guide()}
  ${real?'':`<details class="card panel all-scores"><summary class="between"><h3>${tr('历史模型复测与误差','Historical models & errors')} · PagCT / PawCT</h3>${ic('down')}</summary>${baselineCard(d2)}</details>`}
  ${findings(rows)}
+ ${typeof diagnosisPanel==="function"?diagnosisPanel(tr):""}
  ${real?'':adaptationPanel()}
  ${controlProgress()}
  <details class="card panel reports all-scores"><summary class="between"><h3>${tr('全部运行与解码设置','All runs and decoding presets')} · ${foldLabels()[fold]}</h3>${ic('down')}</summary>${scoreDetail(items)}</details>`;
