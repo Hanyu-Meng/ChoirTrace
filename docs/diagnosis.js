@@ -85,12 +85,34 @@ function diagnosisPanel(tr) {
         <strong>${(r.edge/r.mid).toFixed(2)}×</strong>
         <div aria-hidden="true"><i style="width:${100*r.edge/(r.edge+r.mid)}%"></i></div>
       </div>`).join('')}
-      <p>${tr('38 条真实录音中，33 条的窗边起音多于中点。色条仅比较这两类位置的计数。这里没有用参考谱判定对错，歌曲节拍也可能影响分布。','Boundary counts exceeded midpoint counts on 33 of 38 real recordings. Bars compare these two counts only. This diagnostic does not check correctness against references, and musical meter may affect the distribution.')}</p>
+      <p>${tr('38 条真实录音中，33 条的窗边起音多于中点。色条仅比较这两类位置的计数。下方再核对同一批录音的参考谱。','Boundary counts exceeded midpoint counts on 33 of 38 real recordings. Bars compare these two counts only. The next check compares these recordings against their references.')}</p>
     </div>
+      <h3 class="dx-count-title">${tr('参考谱在窗边也有这么多起音吗？','Do the reference notes cluster there too?')}</h3>
+      <p>${tr('同一批 38 条录音里，参考起音在窗边有 449 个，在中点有 531 个。预测有 33 条录音的窗边起音更多，参考只有 17 条。','Across the same 38 recordings, the reference has 449 boundary onsets and 531 midpoint onsets. Boundaries outnumber midpoints on 33 recordings for predictions and 17 for references.')}</p>
+      <div class="dx-count"><span>${tr('声部和音高都有候选','Same voice and pitch')}</span><span>76 / 7,286</span><strong>1.04%</strong></div>
+      <div class="dx-count"><span>${tr('只在其他声部有候选','Other voice only')}</span><span>75 / 7,286</span><strong>1.03%</strong></div>
+      <div class="dx-count"><span>${tr('所有声部都无候选','No candidate in any voice')}</span><span>7,135 / 7,286</span><strong>97.93%</strong></div>
+      <p>${tr('在每个预测起音前后 50 ms 查找同音高参考。窗边有 97.93% 找不到，中点为 88.21%（404 / 458）。仅重新分配声部无法修复这些音符，还应排查起音偏移、音高、重复触发和参考遗漏。','For each prediction, look for the same pitch within ±50 ms in the reference. No candidate exists for 97.93% at boundaries and 88.21% at midpoints (404 / 458). Reassigning voices alone cannot fix these events. Check onset timing, pitch, repeated attacks and incomplete annotations.')}</p>
+      <p class="dx-aside">${tr('保留原始预测，参考按 SATB 归并。多个预测可能找到同一候选，这项诊断不能当作一对一匹配精确率。','Predictions are raw events and references use the SATB projection. Several predictions may share a candidate, so these counts do not measure one-to-one precision.')}</p>
     <details>
       <summary>${tr('怎样检验跨窗延音假设？','How can we test the carry-over hypothesis?')}</summary>
-      <p>${tr('先比较预测与参考音符在每个 5 秒窗内的起止位置，检查参考谱是否也在窗边出现相同的峰。若异常集中在窗边，可在合成训练片段上将切窗起点平移 2.5 秒，观察异常峰是否跟着移动。','Compare where predicted and reference notes start and end within each 5 s window. Look for the same peaks in the reference notes. On synthetic training clips, shift the window grid by 2.5 s and see whether any peaks move with it.')}</p>
+      <p>${tr('下一步可在相同合成训练片段上将切窗起点平移 2.5 秒，保持音符与录音的绝对时间不变。若峰值随新窗边移动，再只替换跨窗延音状态，检查误报是否减少。','Shift the window grid by 2.5 s on synthetic training clips, keeping the audio and note timeline fixed. If the peak moves with the grid, change only the carried note state and check for fewer false positives.')}</p>
       <p>${tr('合成验证中，8 个恰好 5 秒的音符只有 2 个占满整窗。目前还不能确定跨窗延音解释了多少分差。两组起音匹配容差均为 50 ms。95% 区间按作品配对重采样 2,000 次，合成集 97 部、真实集 24 部，仅反映单个训练种子下的作品差异。留出测试未参与。','On synthetic audio, only 2 of the 8 five-second notes spanned a full window. The effect of carry-over on the score gap remains unknown. Onset tolerance was 50 ms. The 95% intervals use 2,000 paired bootstrap draws over 97 synthetic and 24 real works, with one training seed. Held-out tests remain sealed.')}</p>
+    </details>
+    <details class="dx-control" open>
+      <summary>${tr('E2 · 对齐分轨能改善真实合唱吗？','E2 · Do aligned stems help on real recordings?')}</summary>
+      <p><b>${tr('四个真实验证对照的 95% 区间都包含零。','All four 95% intervals on real choirs include zero.')}</b> ${tr('固定转录监督，单独替换辅助预测目标。下表用对齐分轨模型减去对应对照，正数表示对齐分轨更好。单位为起音 Macro F1 的百分点。','Hold transcription labels fixed and change the auxiliary target. The table reports aligned stems minus the control in onset macro F1 percentage points. Positive values favor aligned stems.')}</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="${tr('对齐分轨与对照的差值及 95% 区间','Aligned minus control and 95% intervals')}">
+        <table>
+          <thead><tr><th scope="col">${tr('模型与对照','Model and control')}</th><th scope="col">${tr('合成验证 · 98 条','Synthetic · 98')}</th><th scope="col">YouChorale · 40</th></tr></thead>
+          <tbody>${[["TCN",0,"+0.136 [+0.061, +0.210]","−0.019 [−0.142, +0.085]"],["TCN",1,"−0.094 [−0.152, −0.040]","−0.020 [−0.119, +0.080]"],["Conformer",0,"−0.228 [−0.337, −0.119]","+0.066 [−0.052, +0.164]"],["Conformer",1,"−0.235 [−0.319, −0.142]","+0.027 [−0.091, +0.131]"]].map(([model,shift,synth,real])=>`<tr>
+            <th scope="row">${model} · ${shift?tr('错时','Shifted'):tr('混音','Mixture')}</th><td>${synth}</td><td>${real}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <p>${tr('TCN 对齐版从合成的 40.89% 降到真实的 6.40%，Conformer 从 41.26% 降到 6.14%。真实录音上换辅助目标的影响远小于两类数据的差距。','The aligned TCN scored 40.89% on synthetic audio and 6.40% on real recordings. The aligned Conformer scored 41.26% and 6.14%. These gaps are much larger than the observed changes from varying the auxiliary target.')}</p>
+      <p>${tr('例如，Conformer 错时版在合成集用敏感阈值替代默认阈值，额外命中 1,808 个音符，却多报错 66,688 个。四组均按合成表现选中严格阈值，再固定到真实验证。','For example, switching the shifted Conformer from default to sensitive detected 1,808 more reference notes and added 66,688 false positives on synthetic audio. All four controls selected strict thresholds on synthetic validation and kept them fixed for real recordings.')}</p>
+      <p class="dx-aside">${tr('探索性分析。每组 2,000 步，单个训练种子。混音对照将目标换为混音特征，错时对照将分轨目标移动半段。按作品配对重采样 2,000 次，合成 97 部，真实 24 部。区间未作多重比较校正。','Exploratory, one training seed and 2,000 updates per model. Mixture predicts mixture features. Shifted moves the stem target by half a clip. Intervals use 2,000 paired bootstrap draws over 97 synthetic and 24 real works, without multiplicity correction.')}</p>
     </details>
   </section>`;
 }
