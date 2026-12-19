@@ -89,6 +89,34 @@ class TestReviewedResults(unittest.TestCase):
         self.assertGreaterEqual(t["freeMiB"], 4096)
         self.assertAlmostEqual(100 * (1 - t["paired"] / t["serial"]), 46.4, places=1)
 
+    def test_score_recovery_paths(self):
+        r = self.voices["recovery"]
+        self.assertEqual(r["records"], r["whole"] + r["partial"])
+        self.assertEqual(r["oldAccepted"], self.voices["scoreV2"]["train"])
+        self.assertEqual(r["whole"], r["keptWhole"] + r["newWhole"])
+        self.assertEqual(r["oldAccepted"] - r["keptWhole"], 4)
+        self.assertEqual(r["records"] - r["oldAccepted"] - r["newWhole"], 99)
+        self.assertLessEqual(r["shared"], r["partialAudio"])
+        self.assertLessEqual(r["partialAudio"], r["partial"])
+        self.assertEqual(r["wholeAudio"] + r["partialAudio"], 659)
+        self.assertEqual(r["wholeAudio"] + r["shared"], 629)
+        self.assertEqual(r["candidateWorks"], 624)
+
+    def test_meter_candidates_and_repairs(self):
+        r = self.voices["recovery"]
+        self.assertEqual(set(r["meters"]), set(self.voices["scoreV3Train"]["meters"]))
+        for all_parts, satb in r["meters"].values():
+            self.assertTrue(0 <= satb <= all_parts)
+        all_parts, satb = map(sum, zip(*r["meters"].values()))
+        self.assertEqual((all_parts, satb), (448, 263))
+        self.assertEqual(all_parts + r["changingMeter"] + r["otherMeter"], r["wholeAudio"])
+        self.assertEqual(r["meters"]["4/2"], [26, 18])
+        repairs = r["repair"]
+        self.assertEqual(repairs["works"], 11)
+        self.assertEqual(repairs["stemFiles"], 4 * repairs["works"])
+        self.assertEqual(repairs["mixFiles"], repairs["works"])
+        self.assertEqual(repairs["bars"] - repairs["completeBars"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -306,6 +306,42 @@
       ]
     ]
   },
+  "recovery": {
+    "reviewed": "2026-12-18",
+    "records": 792,
+    "works": 785,
+    "oldAccepted": 151,
+    "keptWhole": 147,
+    "newWhole": 542,
+    "whole": 689,
+    "wholeWorks": 683,
+    "partial": 103,
+    "wholeAudio": 591,
+    "partialAudio": 68,
+    "shared": 38,
+    "sharedSegments": 71,
+    "candidateWorks": 624,
+    "changingMeter": 133,
+    "otherMeter": 10,
+    "featureWindows": 1817,
+    "fixedWorks": 446,
+    "meters": {
+      "2/2": [194, 75],
+      "4/4": [176, 123],
+      "4/2": [26, 18],
+      "3/4": [24, 22],
+      "3/2": [22, 19],
+      "2/4": [6, 6]
+    },
+    "repair": {
+      "works": 11,
+      "stemFiles": 44,
+      "mixFiles": 11,
+      "stemOnsets": 5469,
+      "bars": 413,
+      "completeBars": 411
+    }
+  },
   "timing": {
     "steps": 20,
     "serial": 32.40932174120098,
